@@ -86,6 +86,19 @@
   font-size: 0.72rem;
 }
 
+/* Apartada para las asesorías: el mismo color que el botón «Asesoría» encendido
+   de la vista por pregunta, para que se reconozca como la misma marca. */
+.asesoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  border: 1px solid var(--sidebar-active-color);
+  border-radius: 999px;
+  color: var(--sidebar-active-color);
+  font-size: 0.72rem;
+}
+
 .chips {
   display: flex;
   align-items: center;

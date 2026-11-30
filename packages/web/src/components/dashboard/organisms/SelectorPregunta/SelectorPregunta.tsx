@@ -194,6 +194,15 @@ export default function SelectorPregunta({
                       {p.competencia && (
                         <span className={styles.competencia}>{p.competencia.competencia}</span>
                       )}
+                      {/* Si ya está apartada para las asesorías, quizá no
+                          convenga gastarla en una entrevista: se avisa aquí
+                          igual que en la vista por pregunta. */}
+                      {p.paraAsesoria && (
+                        <span className={styles.asesoria} title="Está en el banco de preguntas para asesoría">
+                          <Icon name="bookmark" size="sm" />
+                          Asesoría
+                        </span>
+                      )}
                       {p.uso && (
                         <span className={styles.tomada} title={p.uso.quienes.join('\n')}>
                           <Icon name="history" size="sm" />
