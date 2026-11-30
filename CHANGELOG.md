@@ -8,6 +8,10 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
+  selector de preguntas de un alumno, las que están apartadas en el banco de
+  asesoría llevan la marca «Asesoría», la misma del botón de la vista por
+  pregunta, para no gastarlas en una entrevista sin darse cuenta.
 - **Ejercicios, diagramas y práctica de Scrum por alumno, sin grupo.** En
   Alumnos, «Accesos individuales» ya no abre solo el wiki: de cada colección se
   elige qué abrirle al alumno —wiki, ejercicios, diagramas y/o práctica de
