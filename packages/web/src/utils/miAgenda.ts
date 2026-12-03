@@ -99,6 +99,19 @@ export function hoyEnCurso(ahora = new Date()): string {
 }
 
 /**
+ * Minutos desde la medianoche en la zona del curso: dónde va la línea de «ahora».
+ * En la zona del curso y no la del aparato, igual que todos los eventos.
+ */
+export function minutosEnCurso(ahora = new Date()): number {
+  const partes = new Intl.DateTimeFormat('en-GB', {
+    timeZone: ZONA_CURSO, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(ahora);
+  const h = Number(partes.find((p) => p.type === 'hour')?.value ?? 0);
+  const m = Number(partes.find((p) => p.type === 'minute')?.value ?? 0);
+  return h * 60 + m;
+}
+
+/**
  * Colores por defecto, uno por grupo en el orden en que llegan. Saturados y
  * distintos entre sí; el texto encima se elige con `textoSobre`.
  */

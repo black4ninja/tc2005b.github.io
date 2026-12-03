@@ -243,6 +243,54 @@
   background: var(--dash-bg-subtle);
 }
 
+/* ── La hora actual ───────────────────────────────────────────────────
+   Como en los calendarios: una línea roja a la altura de ahora, con la hora
+   en una píldora sobre la columna de horas. Por encima de los eventos y sin
+   atrapar clics: es una referencia, no algo que se pulse. */
+.ahoraLinea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  height: 0;
+  border-top: 1px solid var(--dash-danger, #ef4444);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.ahoraLineaHoy {
+  border-top-width: 2px;
+  opacity: 1;
+  margin-top: -1px;
+}
+
+/* El punto al inicio del día de hoy. */
+.ahoraLineaHoy::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dash-danger, #ef4444);
+}
+
+.ahoraEtiqueta {
+  position: absolute;
+  right: 2px;
+  z-index: 4;
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--dash-danger, #ef4444);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
 .lineaHora {
   height: var(--alto-hora);
   border-bottom: 1px solid var(--border-color);

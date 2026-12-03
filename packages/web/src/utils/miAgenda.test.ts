@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   acomodarDia, aclarar, coloresDe, diasDeMes, grupoVisible, lunesDe, moverVista, rangoDeVista, rangoHoras, sumarDias,
   nombresCortos, sesionParaMi, sumarMeses, textoSobre, traslapes,
-  type EventoAgenda,
+  minutosEnCurso, type EventoAgenda,
 } from './miAgenda';
 
 const ev = (id: string, fecha: string, inicio: string, fin: string, grupoId = 'g'): EventoAgenda =>
@@ -119,5 +119,14 @@ describe('quién imparte', () => {
   });
   it('nombresCortos deja el nombre de pila', () => {
     expect(nombresCortos([{ name: 'Eduardo López' }, { name: ' Alejandro  F ' }])).toBe('Eduardo, Alejandro');
+  });
+});
+
+describe('minutosEnCurso', () => {
+  it('da la hora en la zona del curso, no en la del aparato', () => {
+    // 19:09 UTC = 13:09 en Querétaro (UTC-6).
+    expect(minutosEnCurso(new Date('2026-12-03T19:09:00Z'))).toBe(13 * 60 + 9);
+    // Medianoche del curso: 0, no 24.
+    expect(minutosEnCurso(new Date('2026-12-04T06:00:00Z'))).toBe(0);
   });
 });

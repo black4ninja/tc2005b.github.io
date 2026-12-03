@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../../atoms/Icon/Icon';
-import { acomodarDia, aMinutos, nombresCortos, rangoHoras, textoSobre, type EventoAgenda } from '../../../../utils/miAgenda';
+import {
+  acomodarDia, aMinutos, hoyEnCurso, minutosEnCurso, nombresCortos, rangoHoras, textoSobre, type EventoAgenda,
+} from '../../../../utils/miAgenda';
 import styles from './MiAgendaPage.module.css';
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -8,6 +10,8 @@ const ALTO_HORA_BASE = 48;
 /** Alto mínimo de un hueco de entrevista en la vista del día, para que quepa un nombre. */
 const ALTO_HUECO_LEGIBLE = 22;
 const ALTO_HORA_MAX = 264;
+/** Cada cuánto baja la línea de «ahora». Medio minuto: se mueve sin saltos de más de uno. */
+const PERIODO_AHORA = 30000;
 
 function diaSemana(fecha: string): number {
   const d = new Date(`${fecha}T12:00:00Z`).getUTCDay();
@@ -46,6 +50,19 @@ export default function VistaHoras({
   const scroll = useRef<HTMLDivElement>(null);
   const semana = dias.length > 1;
 
+  // El reloj de la línea de «ahora», como en los calendarios: dónde va el día.
+  // Lleva su propia fecha y no la `hoy` de arriba, que no se mueve a medianoche.
+  const [ahora, setAhora] = useState(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setAhora(new Date()), PERIODO_AHORA);
+    return () => window.clearInterval(id);
+  }, []);
+  const diaDeAhora = hoyEnCurso(ahora);
+  const minutosAhora = minutosEnCurso(ahora);
+  // Solo si el día de hoy está en pantalla y la hora cae dentro de la rejilla.
+  const conAhora = dias.includes(diaDeAhora)
+    && minutosAhora >= desde * 60 && minutosAhora <= hasta * 60;
+
   // En la vista del día se amplía la hora hasta que el hueco más corto quepa
   // con un nombre dentro; en la semana manda la vista de conjunto.
   const huecoMin = Math.min(
@@ -56,8 +73,14 @@ export default function VistaHoras({
     ? Math.min(ALTO_HORA_MAX, Math.max(ALTO_HORA_BASE, Math.ceil((ALTO_HUECO_LEGIBLE * 60) / huecoMin)))
     : ALTO_HORA_BASE;
 
-  // Al cambiar de periodo, se baja hasta el primer evento (como Google).
-  const primero = eventos.reduce((m, e) => Math.min(m, aMinutos(e.inicio)), Infinity);
+  const topAhora = ((minutosAhora - desde * 60) / 60) * altoHora;
+
+  // Al cambiar de periodo, se baja hasta el primer evento (como Google). Si hoy
+  // está en pantalla, hasta la hora actual —con una hora de margen arriba—, que
+  // es lo que se viene a ver.
+  const primero = conAhora
+    ? Math.max(desde * 60, minutosAhora - 60)
+    : eventos.reduce((m, e) => Math.min(m, aMinutos(e.inicio)), Infinity);
   // `primero` entra en la clave: los datos llegan después de cambiar de periodo.
   const clave = `${dias[0]}|${dias.length}|${altoHora}|${primero}`;
   useEffect(() => {
@@ -110,6 +133,11 @@ export default function VistaHoras({
             {Array.from({ length: hasta - desde }, (_, i) => (
               <div key={i} className={styles.hora}>{horaLegible(desde + i)}</div>
             ))}
+            {conAhora && (
+              <span className={styles.ahoraEtiqueta} style={{ top: topAhora }} aria-label="Hora actual">
+                {`${String(Math.floor(minutosAhora / 60)).padStart(2, '0')}:${String(minutosAhora % 60).padStart(2, '0')}`}
+              </span>
+            )}
           </div>
 
           {dias.map((d) => (
@@ -118,6 +146,15 @@ export default function VistaHoras({
               className={`${styles.columnaDia} ${d === hoy ? styles.esHoy : ''} ${!semana || d === diaMovil ? styles.diaMovil : ''}`}
             >
               {Array.from({ length: hasta - desde }, (_, i) => <div key={i} className={styles.lineaHora} />)}
+              {/* La línea de «ahora»: fuerte en el día de hoy y tenue en los
+                  demás, para que se lea a lo ancho de la semana desde la hora. */}
+              {conAhora && (
+                <span
+                  className={`${styles.ahoraLinea} ${d === diaDeAhora ? styles.ahoraLineaHoy : ''}`}
+                  style={{ top: topAhora }}
+                  aria-hidden="true"
+                />
+              )}
               {acomodarDia(eventos.filter((e) => e.fecha === d)).map(({ evento: ev, columna, columnas }) => (
                 <Evento
                   key={ev.id}
