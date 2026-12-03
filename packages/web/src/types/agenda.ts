@@ -35,6 +35,11 @@ export interface Evidencia {
 export interface HuecoAlumno {
   inicio: string;
   ocupado: boolean;
+  /**
+   * Nombre de quien lo apartó, para que se vea el orden del día. Null = libre.
+   * Puede faltar en una respuesta de un servidor anterior al cambio.
+   */
+  alumno?: string | null;
   /** Si es mía, con qué competencia vengo. De las ajenas no se dice nada. */
   mia: { id: string; competencia: string } | null;
 }

@@ -93,6 +93,40 @@
   background: transparent;
 }
 
+/* Con el nombre dentro el hueco tiene que poderse LEER: se apaga menos que uno
+   pasado y vacío. Y NO se apaga más cuando su hora ya pasó: el día de las
+   entrevistas se va con retraso, y el de las 11:50 puede seguir esperando a las
+   12:05; apagarlo diría que ya entró. */
+.hueco_ocupado { opacity: 0.85; }
+
+/* Días con alguien apuntado: huecos más anchos para que quepa el nombre. */
+.huecosConNombre {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.hueco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.huecoHora { font-variant-numeric: tabular-nums; }
+
+/* Dos líneas como mucho: un nombre completo largo no debe estirar la fila. */
+.huecoNombre {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
 .hueco_pronto {
   border-style: dashed;
   color: var(--text-muted);

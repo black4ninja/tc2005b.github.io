@@ -60,8 +60,9 @@ function mensajeDeError(e: unknown, porDefecto: string): string {
  * evita el rechazo con el clic ya dado. Por eso los huecos que aún no cumplen la
  * antelación salen apagados y con su motivo, en vez de desaparecer.
  *
- * Los huecos de otros salen como «ocupado» y sin nombre: para elegir basta con
- * saber si está libre.
+ * Los huecos de otros salen como «ocupado» y con el nombre de quien lo tomó: el
+ * día de las entrevistas el horario se retrasa, y saber quién va antes y quién
+ * después es lo que deja estar listo cuando toca. La competencia no se enseña.
  */
 export default function AgendaEntrevistasAlumnoPage() {
   const { grupoId } = useParams();
@@ -422,10 +423,13 @@ export default function AgendaEntrevistasAlumnoPage() {
             {dia.cerrado && <span className={styles.cerrado}>cerrado</span>}
           </h2>
           {dia.nota && <p className={styles.diaNota}>{dia.nota}</p>}
-          <div className={styles.huecos}>
+          {/* Con nombres, los huecos se ensanchan para que quepan; un día sin
+              nadie apuntado se queda con la rejilla compacta de siempre. */}
+          <div className={`${styles.huecos} ${dia.huecos.some((h) => h.alumno) ? styles.huecosConNombre : ''}`}>
             {dia.huecos.map((hueco) => {
               const estado = estadoHueco(hueco, agendableAhora, ahoraServidor);
               const puedo = estado === 'libre' && !dia.cerrado && !sinOportunidades;
+              const quien = estado === 'mio' ? 'Tú' : hueco.alumno || null;
               return (
                 <button
                   key={hueco.inicio}
@@ -437,7 +441,7 @@ export default function AgendaEntrevistasAlumnoPage() {
                   title={{
                     libre: 'Libre: pulsa para apartarlo',
                     mio: `Tuyo: ${hueco.mia?.competencia ?? ''}`,
-                    ocupado: 'Ya lo tomó alguien',
+                    ocupado: hueco.alumno ? `Lo tomó ${hueco.alumno}` : 'Ya lo tomó alguien',
                     pronto: 'Ya no da tiempo: hay que apartar con al menos '
                       + `${reglas.horasHabilesAntelacion} horas hábiles de anticipación `
                       + `(sin contar el fin de semana). Lo más pronto que puedes es el `
@@ -445,7 +449,8 @@ export default function AgendaEntrevistasAlumnoPage() {
                     pasado: 'Ya pasó',
                   }[estado]}
                 >
-                  {hora(hueco.inicio)}
+                  <span className={styles.huecoHora}>{hora(hueco.inicio)}</span>
+                  {quien && <span className={styles.huecoNombre}>{quien}</span>}
                 </button>
               );
             })}

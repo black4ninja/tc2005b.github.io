@@ -8,6 +8,12 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **En «Agendar entrevistas» el alumno ve quién apartó cada hueco.** Los huecos
+  ocupados llevan el nombre de quien los tomó (el propio sale como «Tú»), para
+  que el día de las entrevistas cada quien sepa quién va antes y quién después
+  cuando el horario se retrasa. La competencia de los demás sigue sin
+  enseñarse. Los días con alguien apuntado ensanchan sus huecos para que quepa
+  el nombre; los libres, cerrados o pasados se ven como antes.
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por

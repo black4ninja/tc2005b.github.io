@@ -1082,9 +1082,11 @@ async function exigirAlumnoDelGrupo(req: Request, res: Response): Promise<string
 /**
  * GET /alumno/grupos/:grupoId/agenda-entrevistas
  *
- * Los huecos ajenos salen como «ocupado» y SIN nombre. En la hoja compartida
- * todo el mundo leía la agenda entera de todo el mundo; aquí lo único que hace
- * falta para elegir es saber si el hueco está libre.
+ * Los huecos ajenos salen como «ocupado» y con el NOMBRE de quien lo tomó, pero
+ * nunca con la competencia. Al principio iban sin nombre, porque para elegir
+ * basta con saber si está libre; pero el día de las entrevistas el horario se
+ * retrasa y lo que el alumno necesita es saber quién va antes y quién después
+ * para estar listo cuando le toque. Lo pidió la profesora.
  */
 export async function getAgendaAlumno(req: Request, res: Response): Promise<void> {
   const alumnoId = await exigirAlumnoDelGrupo(req, res);
@@ -1153,7 +1155,9 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
               return {
                 inicio: inicio.toISOString(),
                 ocupado: !!cita,
-                // De las ajenas no se dice ni quién ni de qué.
+                // Quién lo tiene, para saber el orden del día. De qué competencia
+                // viene, no: eso solo se le dice a su dueño.
+                alumno: cita ? (cita.getAlumno()?.get('name') as string | undefined) ?? '' : null,
                 mia: cita?.getAlumno()?.id === alumnoId
                   ? { id: cita!.id, competencia: cita!.getCompetencia()?.get('competencia') ?? '' }
                   : null,
