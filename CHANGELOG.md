@@ -46,8 +46,9 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   («En entrevista: Valeria · Faltan 2 para ti», «Sigues tú», «¡Es tu turno!»).
   Sin nadie en el visor, dice su hora y cuenta desde la hora actual. Es solo
   del grupo abierto, se actualiza cada 20 segundos y desaparece si no tiene
-  cita ese día o si la suya ya pasó. En el celular sale en versión corta. Al
-  pulsarlo lleva a «Agendar entrevistas».
+  cita ese día o si la suya ya pasó. En el celular, donde la barra no tiene
+  sitio, sale como una tarjeta arriba del menú lateral. Al pulsarlo lleva a
+  «Agendar entrevistas».
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por

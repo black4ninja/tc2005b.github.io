@@ -16,16 +16,26 @@ interface Turno {
   esTuTurno: boolean;
 }
 
+interface Props {
+  /**
+   * Dónde va. `barra`: una píldora en la barra superior (escritorio). `menu`:
+   * una tarjeta en el sidebar (celular), donde en la barra no cabe.
+   */
+  variante?: 'barra' | 'menu';
+  /** Al pulsarlo. En el celular cierra el cajón del sidebar. */
+  onNavegar?: () => void;
+}
+
 /**
- * El turno del alumno en la barra superior: quién está en entrevista y cuántos
- * faltan para él. Un sistema de turnos, a la vista desde cualquier pantalla.
+ * El turno del alumno: quién está en entrevista y cuántos faltan para él. Un
+ * sistema de turnos, a la vista desde cualquier pantalla.
  *
  * Solo para alumnos y solo del grupo ABIERTO: lo que pase en otro grupo no le
  * dice nada. Y solo si tiene cita HOY que todavía no pasó; fuera de eso no se
  * pinta nada, porque un «faltan 0» que no es para él confunde más que ayuda.
  * Quién está dentro sale del visor de preguntas del profesor.
  */
-export default function TurnoEntrevista() {
+export default function TurnoEntrevista({ variante = 'barra', onNavegar }: Props) {
   const { sessionToken } = useAuth();
   const { grupoActivoId } = useGrupoActivo();
   const [turno, setTurno] = useState<Turno | null>(null);
@@ -63,20 +73,55 @@ export default function TurnoEntrevista() {
   if (!turno || !grupoActivoId) return null;
 
   const destino = `/alumno/grupos/${grupoActivoId}/entrevistas`;
+  const cuantos = turno.antesDeTi === 0 ? 'Sigues tú' : `Faltan ${turno.antesDeTi} para ti`;
+  const quien = turno.enTurno?.nombre || 'alguien';
+
+  if (variante === 'menu') {
+    return (
+      <Link
+        to={destino}
+        onClick={onNavegar}
+        className={`${styles.tarjeta} ${turno.esTuTurno ? styles.tuyo : ''}`}
+        aria-live="polite"
+      >
+        {turno.esTuTurno ? (
+          <strong className={styles.tarjetaGrande}>
+            <Icon name="campaign" size="sm" /> ¡Es tu turno!
+          </strong>
+        ) : (
+          <>
+            <span className={styles.tarjetaFila}>
+              {turno.enTurno ? (
+                <>
+                  <span className={styles.punto} aria-hidden />
+                  <span className={styles.etiqueta}>En entrevista</span>
+                </>
+              ) : (
+                <span className={styles.etiqueta}>Todavía no hay nadie en entrevista</span>
+              )}
+            </span>
+            {/* El nombre en su línea: en el ancho del sidebar no cabe al lado. */}
+            {turno.enTurno && <span className={styles.tarjetaNombre}>{quien}</span>}
+            <strong
+              className={`${styles.tarjetaGrande} ${turno.antesDeTi === 0 ? styles.siguiente : styles.faltan}`}
+            >
+              {cuantos}
+            </strong>
+          </>
+        )}
+        <span className={styles.etiqueta}>Tu entrevista: hoy a las {hora(turno.miCita)}</span>
+      </Link>
+    );
+  }
 
   if (turno.esTuTurno) {
     return (
       <Link to={destino} className={`${styles.turno} ${styles.tuyo}`} aria-live="polite">
         <Icon name="campaign" size="sm" />
-        <strong className={styles.largo}>¡Es tu turno!</strong>
-        <strong className={styles.corto}>¡Tu turno!</strong>
+        <strong>¡Es tu turno!</strong>
       </Link>
     );
   }
-
-  const cuantos = turno.antesDeTi === 0
-    ? 'Sigues tú'
-    : `Faltan ${turno.antesDeTi} para ti`;
 
   return (
     <Link
@@ -89,7 +134,7 @@ export default function TurnoEntrevista() {
         <span className={styles.dentro}>
           <span className={styles.punto} aria-hidden />
           <span className={styles.etiqueta}>En entrevista:</span>
-          <span className={styles.nombre}>{turno.enTurno.nombre || 'alguien'}</span>
+          <span className={styles.nombre}>{quien}</span>
         </span>
       ) : (
         <span className={styles.dentro}>
@@ -98,13 +143,7 @@ export default function TurnoEntrevista() {
         </span>
       )}
       <span className={styles.separador} aria-hidden>·</span>
-      <strong className={turno.antesDeTi === 0 ? styles.siguiente : styles.faltan}>
-        <span className={styles.largo}>{cuantos}</span>
-        {/* En el móvil, sin «para ti»: no cabe junto al perfil. */}
-        <span className={styles.corto}>
-          {turno.antesDeTi === 0 ? 'Sigues tú' : `Faltan ${turno.antesDeTi}`}
-        </span>
-      </strong>
+      <strong className={turno.antesDeTi === 0 ? styles.siguiente : styles.faltan}>{cuantos}</strong>
     </Link>
   );
 }

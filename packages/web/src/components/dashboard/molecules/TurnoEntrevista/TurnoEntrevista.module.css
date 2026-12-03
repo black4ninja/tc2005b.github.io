@@ -1,5 +1,6 @@
 .turno {
   display: inline-flex;
+  overflow: hidden;
   align-items: center;
   gap: 8px;
   max-width: 100%;
@@ -21,7 +22,14 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
 }
+
+/* Solo el NOMBRE se encoge; lo demás —sobre todo cuántos faltan, que es lo
+   importante— se queda entero. Sin esto, con poco ancho las piezas se
+   montaban unas sobre otras. */
+.turno > *:not(.dentro),
+.dentro > *:not(.nombre) { flex: none; }
 
 .etiqueta { color: var(--text-muted); }
 
@@ -58,13 +66,49 @@
   background: var(--estado-exito-bg);
 }
 
-.corto { display: none; }
+/* Barra estrecha (tablet, ventana a media pantalla): fuera la palabra
+   «En entrevista:»; el punto que late ya lo dice. */
+@media (max-width: 1100px) {
+  .dentro > .etiqueta { display: none; }
+}
 
-/* En el móvil solo cabe lo esencial: cuántos faltan. */
-@media (max-width: 640px) {
-  .dentro,
-  .separador,
-  .largo { display: none; }
-  .corto { display: inline; }
-  .turno { gap: 4px; padding: 4px 10px; font-size: 0.8rem; }
+/* ── Variante del sidebar (celular) ────────────────────────────────── */
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 12px 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--estado-info-border, var(--border-color));
+  border-radius: var(--border-radius);
+  background: var(--estado-info-bg);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.tarjetaFila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tarjetaNombre {
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.tarjeta.tuyo {
+  border-color: var(--estado-exito-border, var(--estado-exito-color));
+  background: var(--estado-exito-bg);
+  color: var(--estado-exito-color);
+}
+
+.tarjetaGrande {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1.05rem;
 }

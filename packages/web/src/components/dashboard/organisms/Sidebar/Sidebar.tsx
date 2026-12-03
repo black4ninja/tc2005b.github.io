@@ -8,6 +8,8 @@ import ArbolContenidos from './ArbolContenidos';
 import ArbolDiagramas from './ArbolDiagramas';
 import ArbolEjercicios from './ArbolEjercicios';
 import NombreGrupoLogo from './NombreGrupoLogo';
+import TurnoEntrevista from '../../molecules/TurnoEntrevista/TurnoEntrevista';
+import { useEsMovil } from '../../../../hooks/useEsMovil';
 import { getSidebarItems, getGrupoDetailItems } from './sidebarConfig';
 import styles from './Sidebar.module.css';
 import type { DashboardRole } from '../../../../types/dashboard';
@@ -39,6 +41,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: SidebarProps) {
+  const esMovil = useEsMovil();
   const navigate = useNavigate();
   const grupoMatchExact = useMatch('/admin/grupos/:id');
   const grupoMatchSub = useMatch('/admin/grupos/:id/*');
@@ -481,6 +484,11 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
               etiqueta="Grupo"
             />
           </div>
+        )}
+        {/* El turno de entrevista, en el celular: en la barra superior no cabe
+            junto al menú y el perfil. En escritorio va en la barra. */}
+        {!verCalendarios && role === 'alumno' && esMovil && (
+          <TurnoEntrevista variante="menu" onNavegar={onCloseMobile} />
         )}
         {!verCalendarios && esProfesor && user?.grupos && user.grupos.length > 1 && !collapsed && (
           // Profesor con varios grupos: cambiar de grupo = navegar a su detalle.

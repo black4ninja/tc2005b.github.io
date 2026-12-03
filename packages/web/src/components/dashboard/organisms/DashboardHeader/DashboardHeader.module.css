@@ -82,15 +82,10 @@
   white-space: nowrap;
 }
 
-/* En móvil el avance no cabe junto al menú y el perfil: el listado ya lleva su
-   propio contador, así que desaparece en vez de apretar los otros dos. El turno
-   de entrevista SÍ se queda —en versión corta—: el día de las entrevistas es
-   justo en el celular donde se mira cuántos faltan. */
+/* En móvil no cabe junto al menú y el perfil: el listado ya lleva su propio
+   contador, así que aquí desaparece en vez de apretar los otros dos. */
 @media (max-width: 640px) {
   .center {
-    padding: 0 8px;
-  }
-  .progreso {
     display: none;
   }
 }
