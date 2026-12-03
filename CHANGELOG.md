@@ -36,7 +36,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 - **La etiqueta «tarde» de una evidencia explica por qué.** Al pasar el ratón,
   enfocarla o tocarla (en el móvil se abre abajo de la pantalla) dice la regla
   —24 horas hábiles antes de la entrevista—, la hora de la entrevista, cuándo se
-  subió y con cuántas horas hábiles, y el límite para llegar a tiempo. Si entre
+  subió y con cuántas horas hábiles, y el límite para subirla a tiempo. Si entre
   el límite y la entrevista hay un fin de semana, lo dice: el sábado y el
   domingo no cuentan. En el panel del profesor sale con la misma información en
   tercera persona.

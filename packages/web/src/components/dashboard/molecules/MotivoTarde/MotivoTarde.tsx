@@ -103,7 +103,7 @@ export default function MotivoTarde({ subida, cita, voz = 'alumno' }: Props) {
               {alumno ? 'La subiste' : 'Se subió'}: <strong>{fechaYHoraCorta(subida)}</strong>{' '}
               ({cuantoAntes(subida, cita, voz)})
             </span>
-            <span>Límite para llegar a tiempo: <strong>{fechaYHoraCorta(limite.toISOString())}</strong></span>
+            <span>Límite para subir a tiempo: <strong>{fechaYHoraCorta(limite.toISOString())}</strong></span>
           </span>
           <span className={styles.nota}>
             {conFinDeSemana
