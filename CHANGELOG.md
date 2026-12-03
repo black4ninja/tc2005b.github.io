@@ -14,6 +14,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   cuando el horario se retrasa. La competencia de los demás sigue sin
   enseñarse. Los días con alguien apuntado ensanchan sus huecos para que quepa
   el nombre; los libres, cerrados o pasados se ven como antes.
+- **«Agendar entrevistas» sigue el día en vivo.** El día de las entrevistas, un
+  aviso arriba de la rejilla dice la hora, a quién tiene el profesor ahora en el
+  visor de preguntas (y cuál era su hora), cuántos minutos de retraso lleva el
+  día y cuántas personas faltan antes de ti. En la rejilla, el hueco en
+  entrevista sale en azul, el que tocaría por la hora con un contorno ámbar
+  discontinuo («Hora actual») y los que ya pasaron, apagados y con la hora
+  tachada. Una leyenda explica cada color. Ese día la agenda se relee cada 15
+  segundos en lugar de cada minuto.
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por

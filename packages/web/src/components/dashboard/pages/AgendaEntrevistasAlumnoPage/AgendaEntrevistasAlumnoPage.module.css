@@ -127,6 +127,136 @@
   overflow-wrap: anywhere;
 }
 
+/* ── El día en curso ───────────────────────────────────────────────────
+   Dos marcas que NO deben confundirse:
+   - «En entrevista» (azul, relleno, con punto): quien el profesor tiene en el
+     visor. Es lo real.
+   - «Hora actual» (ámbar, solo contorno discontinuo): lo que tocaría según la
+     agenda. Es solo referencia. */
+.hueco_enTurno {
+  opacity: 1;
+  border: 2px solid var(--estado-info-color);
+  background: var(--estado-info-bg);
+  color: var(--estado-info-color);
+  font-weight: 600;
+}
+
+/* Ya pasó a entrevista (anterior al del visor): se apaga y se tacha la hora. */
+.hueco_yaEntrevistado { opacity: 0.4; }
+.hueco_yaEntrevistado .huecoHora { text-decoration: line-through; }
+
+.hueco_ahora {
+  opacity: 1;
+  outline: 2px dashed var(--estado-aviso-color);
+  outline-offset: 2px;
+}
+
+.etiquetaTurno,
+.etiquetaAhora {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.etiquetaTurno { color: var(--estado-info-color); }
+.etiquetaAhora { color: var(--estado-aviso-color); }
+
+.enVivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 var(--space-sm);
+  padding: 10px 14px;
+  border: 1px solid var(--estado-info-border, var(--border-color));
+  border-radius: var(--border-radius);
+  background: var(--estado-info-bg);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.enVivoFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.enVivoReloj {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.enVivoTurno {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.enVivoDetalle { color: var(--text-muted); font-size: 0.85rem; }
+
+.punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--estado-info-color);
+  animation: latido 1.6s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .punto { animation: none; }
+}
+
+.retraso { color: var(--estado-aviso-color); font-weight: 600; }
+.adelanto { color: var(--estado-exito-color); font-weight: 600; }
+.antesDeTi,
+.tuTurno { color: var(--estado-exito-color); }
+
+/* ── Leyenda ───────────────────────────────────────────────────────── */
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+
+.muestra {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-card);
+}
+.muestraPronto { border-style: dashed; background: transparent; }
+.muestraOcupado { opacity: 0.85; background: transparent; }
+.muestraMio {
+  border-color: var(--estado-exito-color);
+  background: var(--estado-exito-bg);
+}
+.muestraEnTurno {
+  border: 2px solid var(--estado-info-color);
+  background: var(--estado-info-bg);
+}
+.muestraYa { opacity: 0.4; background: transparent; }
+.muestraAhora {
+  border: 2px dashed var(--estado-aviso-color);
+  background: transparent;
+}
+
 .hueco_pronto {
   border-style: dashed;
   color: var(--text-muted);

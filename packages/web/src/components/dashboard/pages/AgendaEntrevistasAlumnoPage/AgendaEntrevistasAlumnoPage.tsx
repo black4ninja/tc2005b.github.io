@@ -7,7 +7,7 @@ import Modal from '../../atoms/Modal/Modal';
 import ListaEvidencias from '../../molecules/ListaEvidencias/ListaEvidencias';
 import {
   adelantar, claveFecha, estadoHueco, fechaCorta, fechaLarga, fechaYHora, hora,
-  puedeSerOtroIntento, rangoHoras,
+  puedeSerOtroIntento, rangoHoras, turnoDelDia,
 } from '../../../../utils/agenda';
 import type { AgendaAlumno, DiaAlumno, HuecoAlumno } from '../../../../types/agenda';
 import styles from './AgendaEntrevistasAlumnoPage.module.css';
@@ -23,6 +23,13 @@ const API_BASE = '/api';
  * otros van tomando, que el día que se abre la agenda pasa a cada rato.
  */
 const PERIODO_REFRESCO = 60000;
+
+/**
+ * El refresco el DÍA de las entrevistas. Ese día se sigue en vivo quién está con
+ * el profesor, y un minuto de atraso es justo lo que tarda en entrar el
+ * siguiente.
+ */
+const PERIODO_REFRESCO_EN_VIVO = 15000;
 
 /**
  * Cada cuánto corre el reloj de la pantalla entre refresco y refresco.
@@ -116,8 +123,12 @@ export default function AgendaEntrevistasAlumnoPage() {
     return () => window.clearInterval(id);
   }, []);
 
+  // ¿Hay hoy un día de entrevistas? Entonces se relee más seguido. Se calcula
+  // con la hora del aparato: aquí solo decide la frecuencia, no lo que se enseña.
+  const enVivo = !!agenda?.dias.some((d) => claveFecha(d.inicio) === claveFecha(new Date().toISOString()));
+
   useEffect(() => {
-    const id = window.setInterval(() => cargar(true), PERIODO_REFRESCO);
+    const id = window.setInterval(() => cargar(true), enVivo ? PERIODO_REFRESCO_EN_VIVO : PERIODO_REFRESCO);
     // Y al volver a la pestaña, en el acto: es cuando el retraso se nota.
     function alVolver() { if (document.visibilityState === 'visible') cargar(true); }
     document.addEventListener('visibilitychange', alVolver);
@@ -125,7 +136,7 @@ export default function AgendaEntrevistasAlumnoPage() {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [cargar]);
+  }, [cargar, enVivo]);
 
   async function reservar(competenciaId: string) {
     if (!eligiendo || !grupoId) return;
@@ -415,7 +426,28 @@ export default function AgendaEntrevistasAlumnoPage() {
         </ul>
       </section>
 
-      {agenda.dias.map((dia) => (
+      {/* Qué significa cada color. Los dos del día en curso solo salen si hoy hay
+          entrevistas: explicar algo que no está en pantalla confunde más. */}
+      <ul className={styles.leyenda} aria-label="Qué significa cada hueco">
+        <li><span className={`${styles.muestra} ${styles.muestraLibre}`} />Libre</li>
+        <li><span className={`${styles.muestra} ${styles.muestraPronto}`} />Ya no da tiempo</li>
+        <li><span className={`${styles.muestra} ${styles.muestraOcupado}`} />Apartado por alguien</li>
+        <li><span className={`${styles.muestra} ${styles.muestraMio}`} />Tuyo</li>
+        {agenda.dias.some((d) => turnoDelDia(d, ahoraServidor)) && (
+          <>
+            <li><span className={`${styles.muestra} ${styles.muestraYa}`} />Ya pasó a entrevista</li>
+            <li><span className={`${styles.muestra} ${styles.muestraEnTurno}`} />En entrevista ahora</li>
+            <li><span className={`${styles.muestra} ${styles.muestraAhora}`} />Hora actual (según la agenda)</li>
+          </>
+        )}
+      </ul>
+
+      {agenda.dias.map((dia) => {
+        const turno = turnoDelDia(dia, ahoraServidor);
+        const enTurno = turno?.enTurno ? dia.huecos.find((h) => h.inicio === turno.enTurno) : null;
+        const porHorario = turno?.porHorario
+          ? dia.huecos.find((h) => h.inicio === turno.porHorario) : null;
+        return (
         <section key={dia.id} className={styles.bloque}>
           <h2 className={styles.subtitulo}>
             {fechaLarga(dia.inicio)}
@@ -423,6 +455,52 @@ export default function AgendaEntrevistasAlumnoPage() {
             {dia.cerrado && <span className={styles.cerrado}>cerrado</span>}
           </h2>
           {dia.nota && <p className={styles.diaNota}>{dia.nota}</p>}
+
+          {/* «En quién vamos», solo el día de hoy. Lo de verdad (el visor del
+              profesor) va primero y grande; la hora de la agenda, debajo y
+              como referencia, para que no se lean como lo mismo. */}
+          {turno && (
+            <div className={styles.enVivo} aria-live="polite">
+              <div className={styles.enVivoFila}>
+                <span className={styles.enVivoReloj}>
+                  <Icon name="schedule" size="sm" /> {hora(ahoraServidor)}
+                </span>
+                {enTurno ? (
+                  <span className={styles.enVivoTurno}>
+                    <span className={styles.punto} aria-hidden />
+                    En entrevista: <strong>{turno.esTuTurno ? 'tú' : enTurno.alumno || 'alguien'}</strong>
+                    <span className={styles.enVivoDetalle}>(su hora era {hora(enTurno.inicio)})</span>
+                  </span>
+                ) : (
+                  <span className={styles.enVivoDetalle}>
+                    Todavía no hay nadie en el visor de preguntas.
+                  </span>
+                )}
+              </div>
+              <div className={styles.enVivoFila}>
+                {turno.retrasoMin != null && turno.retrasoMin >= 5 && (
+                  <span className={styles.retraso}>Vamos {turno.retrasoMin} min tarde</span>
+                )}
+                {turno.retrasoMin != null && turno.retrasoMin <= -5 && (
+                  <span className={styles.adelanto}>Vamos {-turno.retrasoMin} min adelantados</span>
+                )}
+                {porHorario && porHorario.inicio !== turno.enTurno && (
+                  <span className={styles.enVivoDetalle}>
+                    Según la agenda tocaría el de las {hora(porHorario.inicio)}
+                    {porHorario.mia ? ' (el tuyo)' : porHorario.alumno ? ` (${porHorario.alumno})` : ''}.
+                  </span>
+                )}
+                {turno.esTuTurno && <strong className={styles.tuTurno}>¡Es tu turno!</strong>}
+                {turno.antesDeTi != null && (
+                  <strong className={styles.antesDeTi}>
+                    {turno.antesDeTi === 0
+                      ? 'Sigues tú.'
+                      : `Antes de ti: ${turno.antesDeTi} ${turno.antesDeTi === 1 ? 'persona' : 'personas'}.`}
+                  </strong>
+                )}
+              </div>
+            </div>
+          )}
           {/* Con nombres, los huecos se ensanchan para que quepan; un día sin
               nadie apuntado se queda con la rejilla compacta de siempre. */}
           <div className={`${styles.huecos} ${dia.huecos.some((h) => h.alumno) ? styles.huecosConNombre : ''}`}>
@@ -430,12 +508,24 @@ export default function AgendaEntrevistasAlumnoPage() {
               const estado = estadoHueco(hueco, agendableAhora, ahoraServidor);
               const puedo = estado === 'libre' && !dia.cerrado && !sinOportunidades;
               const quien = estado === 'mio' ? 'Tú' : hueco.alumno || null;
+              const esTurno = !!hueco.enTurno;
+              const esAhora = hueco.inicio === turno?.porHorario;
+              // Apartado y ANTERIOR al que está en el visor: ya pasó. Solo con el
+              // visor como referencia; por la hora no, que el día va con retraso.
+              const yaEntrevistado = hueco.ocupado && !!turno?.enTurno
+                && hueco.inicio < turno.enTurno;
               return (
                 <button
                   key={hueco.inicio}
                   // `libre` no tiene clase propia —es el aspecto de base—, y sin
                   // el `?? ''` acababa un "undefined" en el atributo.
-                  className={`${styles.hueco} ${styles[`hueco_${estado}`] ?? ''}`}
+                  className={[
+                    styles.hueco,
+                    styles[`hueco_${estado}`] ?? '',
+                    esTurno ? styles.hueco_enTurno : '',
+                    esAhora ? styles.hueco_ahora : '',
+                    yaEntrevistado ? styles.hueco_yaEntrevistado : '',
+                  ].join(' ')}
                   disabled={!puedo || guardando}
                   onClick={() => setEligiendo({ dia, hueco })}
                   title={{
@@ -449,6 +539,11 @@ export default function AgendaEntrevistasAlumnoPage() {
                     pasado: 'Ya pasó',
                   }[estado]}
                 >
+                  {/* Una sola etiqueta: si el que está en entrevista es también
+                      el de la hora, gana «en entrevista», que es lo real. */}
+                  {esTurno
+                    ? <span className={styles.etiquetaTurno}>En entrevista</span>
+                    : esAhora && <span className={styles.etiquetaAhora}>Hora actual</span>}
                   <span className={styles.huecoHora}>{hora(hueco.inicio)}</span>
                   {quien && <span className={styles.huecoNombre}>{quien}</span>}
                 </button>
@@ -456,7 +551,8 @@ export default function AgendaEntrevistasAlumnoPage() {
             })}
           </div>
         </section>
-      ))}
+        );
+      })}
 
       {eligiendo && (
         <Modal isOpen onClose={() => setEligiendo(null)} title={`Entrevista de ${fechaYHora(eligiendo.hueco.inicio)}`}>

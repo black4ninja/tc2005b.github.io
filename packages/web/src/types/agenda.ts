@@ -40,6 +40,8 @@ export interface HuecoAlumno {
    * Puede faltar en una respuesta de un servidor anterior al cambio.
    */
   alumno?: string | null;
+  /** Es la que el profesor tiene ahora en el visor de preguntas. */
+  enTurno?: boolean;
   /** Si es mía, con qué competencia vengo. De las ajenas no se dice nada. */
   mia: { id: string; competencia: string } | null;
 }

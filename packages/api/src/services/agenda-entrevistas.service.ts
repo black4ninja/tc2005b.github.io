@@ -386,3 +386,32 @@ export function citaParaEvidencia(
     .sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
   return proximas[0]?.id ?? null;
 }
+
+/**
+ * Cuánto tiempo, antes o después de su hora, una cita puede seguir siendo «la
+ * que está en el visor». Cubre retrasos de varias horas, pero deja fuera la
+ * proyección que se quedó puesta de un día anterior: esa fila no se borra al
+ * terminar, y sin este corte el alumno vería en entrevista a alguien de ayer.
+ */
+export const VENTANA_TURNO_MS = 6 * 60 * 60 * 1000;
+
+/**
+ * Qué cita es la que el profesor tiene AHORA en el visor de preguntas.
+ *
+ * El visor proyecta una ASIGNACIÓN (alumno + competencia + intento), no una
+ * cita; las dos se cruzan por la misma llave que usa el panel del profesor,
+ * `alumnoId::competenciaId::intento`. Devuelve null si no hay nada proyectado,
+ * si lo proyectado no tiene cita —una asesoría, por ejemplo— o si la cita cae
+ * lejos de ahora.
+ */
+export function citaEnElVisor(
+  proyectada: { alumnoId: string; hueco: string } | null,
+  citas: { id: string; alumnoId: string; competenciaId: string; intento: number; inicio: Date }[],
+  ahora: Date,
+): string | null {
+  if (!proyectada) return null;
+  const llave = `${proyectada.alumnoId}::${proyectada.hueco}`;
+  const cita = citas.find((c) => `${c.alumnoId}::${c.competenciaId}::${c.intento}` === llave);
+  if (!cita) return null;
+  return Math.abs(cita.inicio.getTime() - ahora.getTime()) <= VENTANA_TURNO_MS ? cita.id : null;
+}

@@ -10,10 +10,11 @@ import { DiaEntrevistas } from '../models/DiaEntrevistas.js';
 import { CitaEntrevista } from '../models/CitaEntrevista.js';
 import { EvidenciaCompetencia } from '../models/EvidenciaCompetencia.js';
 import { CompetenciaAlumno } from '../models/CompetenciaAlumno.js';
+import type { ProyeccionPregunta } from '../models/ProyeccionPregunta.js';
 import { coleccionesDeGrupo, modulosActivosEnGrupo } from '../services/grupo-colecciones.service.js';
 import { getVinculoConGrupoActivo } from '../services/grupo-alumno.service.js';
 import {
-  cancelarRenumeraUnaPasada, citaParaEvidencia, entrevistaTerminada, huecoAbierto, huecosDelDia, intentosPorCita, periodoEvaluado,
+  cancelarRenumeraUnaPasada, citaEnElVisor, citaParaEvidencia, entrevistaTerminada, huecoAbierto, huecosDelDia, intentosPorCita, periodoEvaluado,
   planificarBloques, puedeAgendar, puedeCancelar, puedeSerOtroIntento, sumarHorasHabiles,
   type FilaPlan, type Rango,
 } from '../services/agenda-entrevistas.service.js';
@@ -144,6 +145,25 @@ async function evaluacionesDeMalla(grupoId: string): Promise<Map<string, boolean
     mapa.set(`${base}::2`, periodoEvaluado(ca.getValorPeriodo2(), ca.getRetroPeriodo2()));
   }
   return mapa;
+}
+
+/**
+ * Lo que el profesor tiene puesto en el visor de preguntas: de quién es y qué
+ * hueco (`competenciaId::intento`). Null = no hay nada proyectado.
+ *
+ * Solo hace falta la llave, así que basta con desplegar la pregunta para leer
+ * su competencia; la foto y el reloj de la proyección no se tocan.
+ */
+async function loProyectado(grupoId: string): Promise<{ alumnoId: string; hueco: string } | null> {
+  const q = new Parse.Query<ProyeccionPregunta>('ProyeccionPregunta');
+  q.equalTo('grupo' as any, Grupo.createWithoutData(grupoId) as any);
+  q.equalTo('exists' as any, true as any);
+  q.include('asignacion' as any);
+  q.include('asignacion.pregunta' as any);
+  q.descending('updatedAt');
+  const asignacion = (await q.first({ useMasterKey: true }))?.getAsignacion();
+  const alumnoId = asignacion?.getAlumno()?.id;
+  return asignacion && alumnoId ? { alumnoId, hueco: asignacion.getHueco() } : null;
 }
 
 /** Cuántas citas vivas lleva un alumno en una competencia. */
@@ -1093,7 +1113,7 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
   if (!alumnoId) return;
   const { grupoId } = req.params;
   try {
-    const [dias, citas, competencias, evidencias, grupo, modulos] = await Promise.all([
+    const [dias, citas, competencias, evidencias, grupo, modulos, proyectado] = await Promise.all([
       diasDelGrupo(grupoId),
       citasDelGrupo(grupoId),
       competenciasDelBanco(grupoId),
@@ -1104,10 +1124,20 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
       // petición porque es un booleano, y sale del mismo helper que el menú:
       // así el atajo y el ítem del sidebar no pueden discrepar.
       modulosActivosEnGrupo(grupoId, ['competencias']),
+      // Quién está ahora en el visor. Si falla, la agenda se sirve igual: es un
+      // extra para seguir el día, no algo sin lo que no se pueda agendar.
+      loProyectado(grupoId).catch(() => null),
     ]);
     const intentos = intentosDeTodas(citas);
     const mias = citas.filter((c) => c.getAlumno()?.id === alumnoId);
     const ahora = new Date();
+    const enTurnoId = citaEnElVisor(proyectado, citas.map((c) => ({
+      id: c.id!,
+      alumnoId: c.getAlumno()?.id ?? '',
+      competenciaId: c.getCompetencia()?.id ?? SIN_COMPETENCIA,
+      intento: intentos.get(c.id!) ?? 1,
+      inicio: c.getInicio() ?? new Date(0),
+    })), ahora);
     const misEvidencias = evidencias.filter((e) => e.getAlumno()?.id === alumnoId);
     const porLlave = agruparEvidencias(misEvidencias, llaveDeEvidencia);
 
@@ -1158,6 +1188,9 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
                 // Quién lo tiene, para saber el orden del día. De qué competencia
                 // viene, no: eso solo se le dice a su dueño.
                 alumno: cita ? (cita.getAlumno()?.get('name') as string | undefined) ?? '' : null,
+                // Es la que el profesor tiene AHORA en el visor de preguntas. El
+                // horario se retrasa; esto dice en quién va de verdad el día.
+                enTurno: !!cita && cita.id === enTurnoId,
                 mia: cita?.getAlumno()?.id === alumnoId
                   ? { id: cita!.id, competencia: cita!.getCompetencia()?.get('competencia') ?? '' }
                   : null,

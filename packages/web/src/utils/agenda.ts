@@ -348,3 +348,68 @@ export function problemaDeEvidencias(
   // hora la pieza que faltaba es justamente lo que la regla quiere ver.
   return evidencias.some((e) => !evidenciaATiempo(e.createdAt, citaIso)) ? 'tarde' : null;
 }
+
+/**
+ * En qué punto va un día de entrevistas, visto por el alumno.
+ *
+ * Hay dos referencias y a propósito no se mezclan:
+ * - `porHorario`: el hueco cuya hora es AHORA. Es lo que «debería» estar
+ *   pasando según la agenda.
+ * - `enTurno`: el hueco que el profesor tiene en el visor de preguntas. Es lo
+ *   que pasa DE VERDAD, y lo que vale cuando el día va con retraso.
+ *
+ * `retrasoMin` compara las dos: cuántos minutos lleva de retraso (o de
+ * adelanto, en negativo) el que está en entrevista respecto de su hora. Y
+ * `antesDeTi` cuenta las citas que quedan entre quien está ahora —el del visor,
+ * o la hora actual si el visor no tiene a nadie— y la tuya, sin contar ninguna
+ * de las dos.
+ *
+ * Null si ese día no es hoy: fuera de su día no hay nada que seguir.
+ */
+export interface TurnoDelDia {
+  porHorario: string | null;
+  enTurno: string | null;
+  retrasoMin: number | null;
+  antesDeTi: number | null;
+  esTuTurno: boolean;
+}
+
+export function turnoDelDia(
+  dia: {
+    inicio: string;
+    fin: string;
+    duracionSegundos: number;
+    huecos: { inicio: string; ocupado: boolean; mia: unknown | null; enTurno?: boolean }[];
+  },
+  ahora: string,
+): TurnoDelDia | null {
+  if (claveFecha(dia.inicio) !== claveFecha(ahora)) return null;
+  const t = new Date(ahora).getTime();
+  const dur = dia.duracionSegundos * 1000;
+  const porHorario = dia.huecos.find((h) => {
+    const i = new Date(h.inicio).getTime();
+    return i <= t && t < i + dur;
+  })?.inicio ?? null;
+  const turno = dia.huecos.find((h) => h.enTurno) ?? null;
+  const enTurno = turno?.inicio ?? null;
+  const retrasoMin = enTurno ? Math.round((t - new Date(enTurno).getTime()) / 60000) : null;
+  const mia = dia.huecos.find((h) => h.mia);
+  const esTuTurno = !!turno?.mia;
+
+  // Desde dónde se cuenta: el visor manda; sin visor, la hora actual. Antes de
+  // que empiece el día, desde el principio.
+  const desde = enTurno ?? porHorario;
+  let antesDeTi: number | null = null;
+  if (mia && !esTuTurno) {
+    const fin = new Date(mia.inicio).getTime();
+    const ini = desde ? new Date(desde).getTime() : -Infinity;
+    if (fin > ini) {
+      antesDeTi = dia.huecos.filter((h) => {
+        const i = new Date(h.inicio).getTime();
+        // `desde` no cuenta: es quien está ahora, no quien espera.
+        return h.ocupado && !h.mia && i < fin && (desde ? i > ini : true);
+      }).length;
+    }
+  }
+  return { porHorario, enTurno, retrasoMin, antesDeTi, esTuTurno };
+}
