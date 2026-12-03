@@ -500,3 +500,19 @@
 }
 
 .atajoSecundario:hover { border-color: var(--sidebar-active-color); }
+
+/* Discreto: es la puerta a lo que normalmente no hace falta ver. */
+.verPasados {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--space-md);
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.verPasados:hover { color: var(--text-primary); border-color: var(--dash-primary); }

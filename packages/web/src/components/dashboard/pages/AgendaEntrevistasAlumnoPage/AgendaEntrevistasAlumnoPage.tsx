@@ -87,6 +87,12 @@ export default function AgendaEntrevistasAlumnoPage() {
   /** Hueco elegido, a la espera de que diga qué competencia viene a evaluar. */
   const [eligiendo, setEligiendo] = useState<{ dia: DiaAlumno; hueco: HuecoAlumno } | null>(null);
   /** Cuándo llegó la agenda que se está enseñando, para adelantar sus relojes. */
+  /**
+   * ¿Se enseñan también los días que ya pasaron? Por defecto no: lo que el
+   * alumno viene a ver es hoy o lo siguiente, y con los días viejos arriba había
+   * que bajar media página para encontrarlo.
+   */
+  const [verPasados, setVerPasados] = useState(false);
   const recibidaEn = useRef(Date.now());
   const [ahoraLocal, setAhoraLocal] = useState(() => Date.now());
 
@@ -442,7 +448,40 @@ export default function AgendaEntrevistasAlumnoPage() {
         )}
       </ul>
 
-      {agenda.dias.map((dia) => {
+      {/* Un día es «pasado» cuando su FECHA ya quedó atrás, no su hora: el de
+          hoy se queda a la vista aunque haya terminado, porque es donde se
+          comprueba lo que acaba de pasar. */}
+      {(() => {
+        const hoy = claveFecha(ahoraServidor);
+        const pasados = agenda.dias.filter((d) => claveFecha(d.inicio) < hoy).length;
+        const proximos = agenda.dias.length - pasados;
+        return (
+          <>
+            {pasados > 0 && (
+              <button
+                type="button"
+                className={styles.verPasados}
+                onClick={() => setVerPasados((v) => !v)}
+                aria-expanded={verPasados}
+              >
+                <Icon name={verPasados ? 'expand_less' : 'history'} size="sm" />
+                {verPasados
+                  ? 'Ocultar los días que ya pasaron'
+                  : `Ver los días que ya pasaron (${pasados})`}
+              </button>
+            )}
+            {proximos === 0 && !verPasados && (
+              <p className={styles.hint}>
+                No hay días de entrevistas próximos. Tu profesor los publicará aquí.
+              </p>
+            )}
+          </>
+        );
+      })()}
+
+      {agenda.dias
+        .filter((dia) => verPasados || claveFecha(dia.inicio) >= claveFecha(ahoraServidor))
+        .map((dia) => {
         const turno = turnoDelDia(dia, ahoraServidor);
         const enTurno = turno?.enTurno ? dia.huecos.find((h) => h.inicio === turno.enTurno) : null;
         const porHorario = turno?.porHorario

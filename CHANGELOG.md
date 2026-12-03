@@ -22,6 +22,9 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   discontinuo («Hora actual») y los que ya pasaron, apagados y con la hora
   tachada. Una leyenda explica cada color. Ese día la agenda se relee cada 15
   segundos en lugar de cada minuto.
+- **«Agendar entrevistas» ya no enseña los días que pasaron.** La lista de días
+  empieza en hoy (o en el próximo); los anteriores quedan detrás de «Ver los días
+  que ya pasaron (N)», para no tener que bajar entre días viejos.
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por
