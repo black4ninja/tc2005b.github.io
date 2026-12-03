@@ -14,6 +14,7 @@ import {
   borrarCitaProfesor,
   getBitacoraDia,
   getAgendaAlumno,
+  getTurnoAlumno,
   crearCitaAlumno,
   borrarCitaAlumno,
   crearEvidenciaAlumno,
@@ -47,6 +48,7 @@ router.delete('/admin/grupos/:grupoId/agenda-entrevistas/citas/:citaId', borrarC
 
 router.use('/alumno/grupos/:grupoId/agenda-entrevistas', identifyUser, requireAlumno);
 router.get('/alumno/grupos/:grupoId/agenda-entrevistas', getAgendaAlumno);
+router.get('/alumno/grupos/:grupoId/agenda-entrevistas/turno', getTurnoAlumno);
 router.post('/alumno/grupos/:grupoId/agenda-entrevistas/citas', crearCitaAlumno);
 router.delete('/alumno/grupos/:grupoId/agenda-entrevistas/citas/:citaId', borrarCitaAlumno);
 router.post('/alumno/grupos/:grupoId/agenda-entrevistas/evidencias', crearEvidenciaAlumno);

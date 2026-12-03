@@ -415,3 +415,62 @@ export function citaEnElVisor(
   if (!cita) return null;
   return Math.abs(cita.inicio.getTime() - ahora.getTime()) <= VENTANA_TURNO_MS ? cita.id : null;
 }
+
+/**
+ * Sin nadie en el visor, cuánto tiempo después de su hora se le sigue enseñando
+ * al alumno su turno. Con retraso el día se alarga; pasado esto se da por hecho
+ * que ya entró y se deja de enseñar.
+ */
+export const TOLERANCIA_SIN_VISOR_MS = 60 * 60 * 1000;
+
+export interface TurnoAlumno {
+  /** Quién está en el visor ahora. Null = el profesor no tiene a nadie puesto. */
+  enTurno: { nombre: string; inicio: string } | null;
+  /** La hora de la cita del alumno que sigue pendiente hoy. */
+  miCita: string;
+  /** Citas que quedan antes de la suya, sin contar la que está dentro. */
+  antesDeTi: number;
+  esTuTurno: boolean;
+}
+
+/**
+ * El turno de un alumno HOY, para el indicador de la barra superior.
+ *
+ * Null —no se enseña nada— si no tiene cita hoy o si la suya ya pasó: lo que
+ * enseña es «cuántos faltan para ti», y fuera de eso solo confundiría. «Ya
+ * pasó» se decide con el visor si lo hay (su cita es anterior a la que está
+ * dentro); sin visor, por la hora con una hora de tolerancia.
+ *
+ * Cuenta desde quien está en el visor; sin visor, desde la hora actual. Es la
+ * misma cuenta que hace la pantalla de la agenda (`turnoDelDia`).
+ */
+export function turnoDelAlumno(
+  citas: { id: string; alumnoId: string; nombre: string; inicio: Date }[],
+  enTurnoId: string | null,
+  alumnoId: string,
+  ahora: Date,
+  zona = ZONA_CURSO,
+): TurnoAlumno | null {
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const hoy = dia.format(ahora);
+  const deHoy = citas
+    .filter((c) => dia.format(c.inicio) === hoy)
+    .sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+  const enTurno = deHoy.find((c) => c.id === enTurnoId) ?? null;
+  const mia = deHoy.find((c) => c.alumnoId === alumnoId && (enTurno
+    ? c.inicio.getTime() >= enTurno.inicio.getTime()
+    : ahora.getTime() <= c.inicio.getTime() + TOLERANCIA_SIN_VISOR_MS));
+  if (!mia) return null;
+
+  const esTuTurno = enTurno?.id === mia.id;
+  const desde = enTurno ? enTurno.inicio.getTime() : ahora.getTime();
+  const antesDeTi = esTuTurno ? 0 : deHoy.filter((c) => c.id !== mia.id
+    && c.inicio.getTime() > desde && c.inicio.getTime() < mia.inicio.getTime()).length;
+
+  return {
+    enTurno: enTurno ? { nombre: enTurno.nombre, inicio: enTurno.inicio.toISOString() } : null,
+    miCita: mia.inicio.toISOString(),
+    antesDeTi,
+    esTuTurno,
+  };
+}

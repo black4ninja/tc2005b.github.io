@@ -1,5 +1,6 @@
 import Icon from '../../atoms/Icon/Icon';
 import ProfileMenu from '../../molecules/ProfileMenu/ProfileMenu';
+import TurnoEntrevista from '../../molecules/TurnoEntrevista/TurnoEntrevista';
 import { useAuth } from '../../../../context/AuthContext';
 import { useDiagramasNav } from '../../../../context/DiagramasNavContext';
 import { useEjerciciosNav } from '../../../../context/EjerciciosNavContext';
@@ -72,6 +73,8 @@ export default function DashboardHeader({ role, collapsed, onToggleSidebar }: Da
       </div>
       <div className={styles.center}>
         <ProgresoModulo />
+        {/* El turno de entrevista: solo alumnos, y solo si tienen cita hoy. */}
+        {role === 'alumno' && <TurnoEntrevista />}
       </div>
       <div className={styles.right}>
         {/* La agenda junta TODOS los grupos, así que no cabe en el sidebar del

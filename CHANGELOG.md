@@ -40,6 +40,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   el límite y la entrevista hay un fin de semana, lo dice: el sábado y el
   domingo no cuentan. En el panel del profesor sale con la misma información en
   tercera persona.
+- **Turno de entrevista en la barra superior (solo alumnos).** El día que el
+  alumno tiene entrevista, la barra de arriba dice, en cualquier pantalla, a
+  quién tiene el profesor en el visor de preguntas y cuántos faltan para él
+  («En entrevista: Valeria · Faltan 2 para ti», «Sigues tú», «¡Es tu turno!»).
+  Sin nadie en el visor, dice su hora y cuenta desde la hora actual. Es solo
+  del grupo abierto, se actualiza cada 20 segundos y desaparece si no tiene
+  cita ese día o si la suya ya pasó. En el celular sale en versión corta. Al
+  pulsarlo lleva a «Agendar entrevistas».
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por

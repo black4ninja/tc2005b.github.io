@@ -14,7 +14,7 @@ import type { ProyeccionPregunta } from '../models/ProyeccionPregunta.js';
 import { coleccionesDeGrupo, modulosActivosEnGrupo } from '../services/grupo-colecciones.service.js';
 import { getVinculoConGrupoActivo } from '../services/grupo-alumno.service.js';
 import {
-  cancelarRenumeraUnaPasada, citaEnElVisor, citaParaEvidencia, entrevistaTerminada, huecoAbierto, huecosDelDia, intentosPorCita, periodoEvaluado,
+  cancelarRenumeraUnaPasada, citaEnElVisor, citaParaEvidencia, turnoDelAlumno, entrevistaTerminada, huecoAbierto, huecosDelDia, intentosPorCita, periodoEvaluado,
   planificarBloques, puedeAgendar, puedeCancelar, puedeSerOtroIntento, sumarHorasHabiles,
   type FilaPlan, type Rango,
 } from '../services/agenda-entrevistas.service.js';
@@ -1200,6 +1200,45 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
     });
   } catch {
     res.status(500).json({ status: 'error', message: 'Error al leer la agenda' });
+  }
+}
+
+/**
+ * GET /alumno/grupos/:grupoId/agenda-entrevistas/turno
+ *
+ * El indicador de la barra superior: quién está en el visor y cuántos faltan
+ * para el alumno, HOY y en ESTE grupo. `turno: null` = no se enseña nada (no
+ * tiene cita hoy, o la suya ya pasó). Es aparte de la agenda porque se pregunta
+ * desde cualquier pantalla y cada pocos segundos: no necesita días, huecos ni
+ * evidencias.
+ */
+export async function getTurnoAlumno(req: Request, res: Response): Promise<void> {
+  const alumnoId = await exigirAlumnoDelGrupo(req, res);
+  if (!alumnoId) return;
+  const { grupoId } = req.params;
+  try {
+    const [citas, proyectado] = await Promise.all([
+      citasDelGrupo(grupoId),
+      loProyectado(grupoId).catch(() => null),
+    ]);
+    const ahora = new Date();
+    const intentos = intentosDeTodas(citas);
+    const enTurnoId = citaEnElVisor(proyectado, citas.map((c) => ({
+      id: c.id!,
+      alumnoId: c.getAlumno()?.id ?? '',
+      competenciaId: c.getCompetencia()?.id ?? SIN_COMPETENCIA,
+      intento: intentos.get(c.id!) ?? 1,
+      inicio: c.getInicio() ?? new Date(0),
+    })), ahora);
+    const turno = turnoDelAlumno(citas.map((c) => ({
+      id: c.id!,
+      alumnoId: c.getAlumno()?.id ?? '',
+      nombre: (c.getAlumno()?.get('name') as string | undefined) ?? '',
+      inicio: c.getInicio() ?? new Date(0),
+    })), enTurnoId, alumnoId, ahora);
+    res.json({ status: 'ok', serverNow: ahora.toISOString(), turno });
+  } catch {
+    res.status(500).json({ status: 'error', message: 'Error al leer el turno' });
   }
 }
 
