@@ -93,7 +93,7 @@ export default function AgendaEntrevistasAlumnoPage() {
    * que bajar media página para encontrarlo.
    */
   const [verPasados, setVerPasados] = useState(false);
-  const [pestana, setPestana] = useState<'agenda' | 'citas'>('agenda');
+  const [pestana, setPestana] = useState<'agenda' | 'citas'>('citas');
   /** La cita cuya evidencia se acaba de guardar, para confirmarlo ahí mismo. */
   const [guardadaEn, setGuardadaEn] = useState<string | null>(null);
   const recibidaEn = useRef(Date.now());
@@ -363,21 +363,12 @@ export default function AgendaEntrevistasAlumnoPage() {
       {error && <div className={styles.error} onClick={() => setError('')}>{error}</div>}
       {aviso && <div className={styles.aviso} onClick={() => setAviso('')}>{aviso}</div>}
 
-      {/* Dos pestañas: elegir hora y lo que ya tengo. Juntas, «Tus citas» con
+      {/* Dos pestañas: lo que ya tengo (primero, y la que se abre) y elegir hora. Juntas, «Tus citas» con
           sus evidencias empujaba la agenda media pantalla abajo. La pestaña de
           citas avisa con un número si alguna necesita atención —sin evidencia,
           o con un enlace escrito y sin guardar—, para que no se quede así sin
           que nadie lo vea. */}
       <div className={styles.pestanas} role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={pestana === 'agenda'}
-          className={`${styles.pestana} ${pestana === 'agenda' ? styles.pestanaActiva : ''}`}
-          onClick={() => setPestana('agenda')}
-        >
-          <Icon name="calendar_month" size="sm" /> Agenda
-        </button>
         <button
           type="button"
           role="tab"
@@ -395,6 +386,15 @@ export default function AgendaEntrevistasAlumnoPage() {
               <Icon name="warning" size="sm" /> {pendientes}
             </span>
           )}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'agenda'}
+          className={`${styles.pestana} ${pestana === 'agenda' ? styles.pestanaActiva : ''}`}
+          onClick={() => setPestana('agenda')}
+        >
+          <Icon name="calendar_month" size="sm" /> Agenda
         </button>
       </div>
 
