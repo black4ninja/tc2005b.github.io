@@ -8,6 +8,12 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **«Mi agenda» marca la hora actual.** En las vistas de semana y de día, una
+  línea roja cruza la rejilla a la altura de ahora, como en los calendarios:
+  fuerte y con un punto en el día de hoy, tenue en los demás días, y con la hora
+  en una píldora sobre la columna de horas. Baja sola cada medio minuto. Al
+  abrir una semana o un día que incluye hoy, la rejilla se desplaza hasta la
+  hora actual en lugar de al primer evento.
 - **En «Agendar entrevistas» el alumno ve quién apartó cada hueco.** Los huecos
   ocupados llevan el nombre de quien los tomó (el propio sale como «Tú»), para
   que el día de las entrevistas cada quien sepa quién va antes y quién después
