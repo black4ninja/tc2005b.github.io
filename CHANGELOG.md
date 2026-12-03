@@ -33,6 +33,13 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   confirma «Evidencia guardada». La pestaña lleva un aviso con cuántas citas
   necesitan atención, y salir de la página con un enlace sin guardar pide
   confirmación.
+- **La etiqueta «tarde» de una evidencia explica por qué.** Al pasar el ratón,
+  enfocarla o tocarla (en el móvil se abre abajo de la pantalla) dice la regla
+  —24 horas hábiles antes de la entrevista—, la hora de la entrevista, cuándo se
+  subió y con cuántas horas hábiles, y el límite para llegar a tiempo. Si entre
+  el límite y la entrevista hay un fin de semana, lo dice: el sábado y el
+  domingo no cuentan. En el panel del profesor sale con la misma información en
+  tercera persona.
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por
@@ -114,6 +121,11 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   completa, agrupada por día.
 
 ### Changed
+- **Las evidencias se piden con 24 horas HÁBILES de antelación**, como para
+  agendar, y no con 24 horas de reloj. Para una entrevista del lunes a las
+  12:15 el límite es el viernes a las 12:15: subirla el sábado o el domingo ya
+  es tarde. Cambia qué evidencias se marcan «tarde» en la pantalla del alumno,
+  en sus competencias y en la tabla del profesor, incluidas las ya entregadas.
 - **El sitio público ya no trae enlaces fijos de TC2005B.** Se quitan el botón
   «Agendar Entrevistas» de la barra y el pie de página («Enlaces importantes»
   y la leyenda del Tec), que salían igual en el calendario público de

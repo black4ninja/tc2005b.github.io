@@ -4,6 +4,7 @@ import {
   evidenciaATiempo,
   horasDeAntelacion,
   limiteDeEntrega,
+  horasHabilesEntre,
   problemaDeEvidencias,
   fechaYHoraCorta,
 } from './agenda';
@@ -38,12 +39,27 @@ describe('la antelación de una evidencia', () => {
     expect(limiteDeEntrega(CITA).toISOString()).toBe(LIMITE);
   });
 
-  it('cuenta horas de reloj, no hábiles: el viernes vale para el lunes', () => {
-    // Viernes 17:00 de Querétaro para una cita el lunes a las 09:00. En horas
-    // hábiles no llegaría; en horas de reloj le sobran tres días.
+  it('cuenta horas HÁBILES: para el lunes, el sábado ya es tarde', () => {
+    // Cita el lunes 7 a las 09:00 de Querétaro: el límite es el viernes 4 a las
+    // 09:00, porque el fin de semana no cuenta.
     const lunes = '2026-09-07T15:00:00.000Z';
-    const viernes = '2026-09-04T23:00:00.000Z';
-    expect(evidenciaATiempo(viernes, lunes)).toBe(true);
+    expect(limiteDeEntrega(lunes).toISOString()).toBe('2026-09-04T15:00:00.000Z');
+    expect(evidenciaATiempo('2026-09-04T15:00:00.000Z', lunes)).toBe(true);
+    expect(evidenciaATiempo('2026-09-04T23:00:00.000Z', lunes)).toBe(false); // viernes 17:00
+    expect(evidenciaATiempo('2026-09-05T16:00:00.000Z', lunes)).toBe(false); // sábado 10:00
+  });
+
+  it('cuenta solo las horas hábiles entre la subida y la cita', () => {
+    // Sábado 10:00 → lunes 09:00: solo cuentan las 9 horas del lunes.
+    expect(horasHabilesEntre('2026-09-05T16:00:00.000Z', '2026-09-07T15:00:00.000Z')).toBe(9);
+    expect(horasHabilesEntre('2026-09-07T15:00:00.000Z', '2026-09-05T16:00:00.000Z')).toBe(0);
+  });
+
+  it('subirla el fin de semana para el martes sí llega', () => {
+    // Martes 8 a las 09:00: el límite es el lunes 7 a las 09:00.
+    const martes = '2026-09-08T15:00:00.000Z';
+    expect(limiteDeEntrega(martes).toISOString()).toBe('2026-09-07T15:00:00.000Z');
+    expect(evidenciaATiempo('2026-09-06T18:00:00.000Z', martes)).toBe(true); // domingo
   });
 });
 

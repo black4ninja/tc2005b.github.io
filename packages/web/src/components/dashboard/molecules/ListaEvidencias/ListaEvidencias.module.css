@@ -57,21 +57,7 @@
   white-space: nowrap;
 }
 
-/* La que llegó dentro del plazo. Con icono además del color, que el rojo solo
-   no lo ve todo el mundo. */
-.tarde {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 3px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--estado-error-bg);
-  color: var(--estado-error-color);
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
+
 
 .quitar {
   display: inline-flex;

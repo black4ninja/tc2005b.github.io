@@ -6,7 +6,7 @@ import { esPenalizacion, intentoQueCuenta, periodoEvaluado } from '@tc2005b/eval
 import Icon from '../../atoms/Icon/Icon';
 import ListaEvidencias from '../../molecules/ListaEvidencias/ListaEvidencias';
 import type { Evidencia } from '../../../../types/agenda';
-import { HORAS_ANTELACION_EVIDENCIA, fechaYHora, horasDeAntelacion } from '../../../../utils/agenda';
+import { HORAS_ANTELACION_EVIDENCIA, fechaYHora, limiteDeEntrega } from '../../../../utils/agenda';
 import styles from './AlumnoCompetenciasPage.module.css';
 
 interface CompetenciaData {
@@ -91,10 +91,10 @@ function ayudaEvidencia(comp: CompetenciaData): string {
     return 'Todavía no tienes entrevista agendada de esta competencia: se guarda y se junta sola a la próxima que agendes.';
   }
   const cuando = fechaYHora(comp.proximaEntrevista);
-  const horas = horasDeAntelacion(new Date().toISOString(), comp.proximaEntrevista);
-  return horas < HORAS_ANTELACION_EVIDENCIA
-    ? `Se junta a tu entrevista del ${cuando}. Ya faltan menos de ${HORAS_ANTELACION_EVIDENCIA} horas: se marcará como tarde.`
-    : `Se junta a tu entrevista del ${cuando}. Súbela con ${HORAS_ANTELACION_EVIDENCIA} horas de antelación para que no se marque tarde.`;
+  const limite = limiteDeEntrega(comp.proximaEntrevista);
+  return Date.now() > limite.getTime()
+    ? `Se junta a tu entrevista del ${cuando}. Ya pasó el límite (${fechaYHora(limite.toISOString())}, ${HORAS_ANTELACION_EVIDENCIA} horas hábiles antes): se marcará como tarde.`
+    : `Se junta a tu entrevista del ${cuando}. Súbela a más tardar el ${fechaYHora(limite.toISOString())} (${HORAS_ANTELACION_EVIDENCIA} horas hábiles antes; el fin de semana no cuenta) para que no se marque tarde.`;
 }
 
 export default function AlumnoCompetenciasPage() {
@@ -445,8 +445,8 @@ export default function AlumnoCompetenciasPage() {
                     sePuedeQuitar={(e) => !e.citaInicio || new Date(e.citaInicio).getTime() > Date.now()}
                   />
                   <p className={styles.evidenciasPie}>
-                    Se piden con {HORAS_ANTELACION_EVIDENCIA} horas de antelación sobre la hora de
-                    tu entrevista.
+                    Se piden con {HORAS_ANTELACION_EVIDENCIA} horas hábiles de antelación sobre la hora
+                    de tu entrevista: el sábado y el domingo no cuentan.
                   </p>
                 </div>
               )}

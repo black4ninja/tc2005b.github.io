@@ -2233,9 +2233,9 @@ export default function PreguntasGrupoPage() {
                           <strong
                             className={problema ? styles.horaConProblema : ''}
                             title={problema === 'sin-entregar'
-                              ? `Ya pasó el plazo —se pide con ${HORAS_ANTELACION_EVIDENCIA} h de antelación— y no ha subido ninguna evidencia`
+                              ? `Ya pasó el plazo —se pide con ${HORAS_ANTELACION_EVIDENCIA} h hábiles de antelación— y no ha subido ninguna evidencia`
                               : problema === 'tarde'
-                                ? `Subió evidencias con menos de ${HORAS_ANTELACION_EVIDENCIA} h de antelación`
+                                ? `Subió evidencias con menos de ${HORAS_ANTELACION_EVIDENCIA} h hábiles de antelación`
                                 : undefined}
                           >
                             {problema && (
@@ -2981,6 +2981,7 @@ export default function PreguntasGrupoPage() {
                       <ListaEvidencias
                         evidencias={suHueco!.evidencias}
                         citaInicio={suHueco!.inicio}
+                        voz="profesor"
                       />
                     )}
                     {/* La evaluación de la malla, si este grupo la lleva. Va
@@ -3042,6 +3043,7 @@ export default function PreguntasGrupoPage() {
           <ListaEvidencias
             evidencias={evidenciasDe.evidencias}
             citaInicio={evidenciasDe.inicio}
+            voz="profesor"
             vacio="No ha subido ninguna evidencia para esta entrevista."
           />
         </Modal>
