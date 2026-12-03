@@ -7,7 +7,7 @@ import Modal from '../../atoms/Modal/Modal';
 import ListaEvidencias from '../../molecules/ListaEvidencias/ListaEvidencias';
 import {
   adelantar, claveFecha, estadoHueco, fechaCorta, fechaLarga, fechaYHora, hora,
-  puedeSerOtroIntento, rangoHoras,
+  puedeSerOtroIntento, rangoHoras, turnoDelDia,
 } from '../../../../utils/agenda';
 import type { AgendaAlumno, DiaAlumno, HuecoAlumno } from '../../../../types/agenda';
 import styles from './AgendaEntrevistasAlumnoPage.module.css';
@@ -23,6 +23,13 @@ const API_BASE = '/api';
  * otros van tomando, que el día que se abre la agenda pasa a cada rato.
  */
 const PERIODO_REFRESCO = 60000;
+
+/**
+ * El refresco el DÍA de las entrevistas. Ese día se sigue en vivo quién está con
+ * el profesor, y un minuto de atraso es justo lo que tarda en entrar el
+ * siguiente.
+ */
+const PERIODO_REFRESCO_EN_VIVO = 15000;
 
 /**
  * Cada cuánto corre el reloj de la pantalla entre refresco y refresco.
@@ -60,8 +67,9 @@ function mensajeDeError(e: unknown, porDefecto: string): string {
  * evita el rechazo con el clic ya dado. Por eso los huecos que aún no cumplen la
  * antelación salen apagados y con su motivo, en vez de desaparecer.
  *
- * Los huecos de otros salen como «ocupado» y sin nombre: para elegir basta con
- * saber si está libre.
+ * Los huecos de otros salen como «ocupado» y con el nombre de quien lo tomó: el
+ * día de las entrevistas el horario se retrasa, y saber quién va antes y quién
+ * después es lo que deja estar listo cuando toca. La competencia no se enseña.
  */
 export default function AgendaEntrevistasAlumnoPage() {
   const { grupoId } = useParams();
@@ -79,6 +87,15 @@ export default function AgendaEntrevistasAlumnoPage() {
   /** Hueco elegido, a la espera de que diga qué competencia viene a evaluar. */
   const [eligiendo, setEligiendo] = useState<{ dia: DiaAlumno; hueco: HuecoAlumno } | null>(null);
   /** Cuándo llegó la agenda que se está enseñando, para adelantar sus relojes. */
+  /**
+   * ¿Se enseñan también los días que ya pasaron? Por defecto no: lo que el
+   * alumno viene a ver es hoy o lo siguiente, y con los días viejos arriba había
+   * que bajar media página para encontrarlo.
+   */
+  const [verPasados, setVerPasados] = useState(false);
+  const [pestana, setPestana] = useState<'agenda' | 'citas'>('citas');
+  /** La cita cuya evidencia se acaba de guardar, para confirmarlo ahí mismo. */
+  const [guardadaEn, setGuardadaEn] = useState<string | null>(null);
   const recibidaEn = useRef(Date.now());
   const [ahoraLocal, setAhoraLocal] = useState(() => Date.now());
 
@@ -115,8 +132,12 @@ export default function AgendaEntrevistasAlumnoPage() {
     return () => window.clearInterval(id);
   }, []);
 
+  // ¿Hay hoy un día de entrevistas? Entonces se relee más seguido. Se calcula
+  // con la hora del aparato: aquí solo decide la frecuencia, no lo que se enseña.
+  const enVivo = !!agenda?.dias.some((d) => claveFecha(d.inicio) === claveFecha(new Date().toISOString()));
+
   useEffect(() => {
-    const id = window.setInterval(() => cargar(true), PERIODO_REFRESCO);
+    const id = window.setInterval(() => cargar(true), enVivo ? PERIODO_REFRESCO_EN_VIVO : PERIODO_REFRESCO);
     // Y al volver a la pestaña, en el acto: es cuando el retraso se nota.
     function alVolver() { if (document.visibilityState === 'visible') cargar(true); }
     document.addEventListener('visibilitychange', alVolver);
@@ -124,7 +145,20 @@ export default function AgendaEntrevistasAlumnoPage() {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', alVolver);
     };
-  }, [cargar]);
+  }, [cargar, enVivo]);
+
+  /**
+   * Enlaces escritos y SIN guardar. Varios alumnos pegaban el enlace y se iban
+   * sin pulsar «Agregar evidencia», convencidos de que ya estaba. Mientras haya
+   * alguno, salir de la página pide confirmación.
+   */
+  const sinGuardar = Object.values(enlaces).some((v) => v.trim() !== '');
+  useEffect(() => {
+    if (!sinGuardar) return;
+    function avisar(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ''; }
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [sinGuardar]);
 
   async function reservar(competenciaId: string) {
     if (!eligiendo || !grupoId) return;
@@ -143,7 +177,10 @@ export default function AgendaEntrevistasAlumnoPage() {
         throw new Error(err.message || 'No se pudo agendar');
       }
       setEligiendo(null);
-      setAviso(`Listo: ${fechaYHora(eligiendo.hueco.inicio)}.`);
+      setAviso(`Listo: ${fechaYHora(eligiendo.hueco.inicio)}. Agrega aquí tu evidencia.`);
+      // Directo a la cita: lo siguiente que hay que hacer es entregar la
+      // evidencia, y es donde se olvidaba.
+      setPestana('citas');
       // Se recarga entera y no se pinta por adelantado: un hueco lo puede tomar
       // otro entre que se ve y se pulsa, y lo que manda es lo que quedó.
       await cargar();
@@ -179,6 +216,8 @@ export default function AgendaEntrevistasAlumnoPage() {
       }
       setEnlaces((e) => ({ ...e, [citaId]: '' }));
       await cargar();
+      setGuardadaEn(citaId);
+      window.setTimeout(() => setGuardadaEn((g) => (g === citaId ? null : g)), 5000);
     } catch (err: unknown) {
       setError(mensajeDeError(err, 'No se pudo guardar la evidencia'));
     } finally {
@@ -255,6 +294,14 @@ export default function AgendaEntrevistasAlumnoPage() {
   const ahoraServidor = adelantar(agenda.serverNow, transcurrido);
   const agendableAhora = adelantar(agenda.agendableDesde, transcurrido + MARGEN_MS);
 
+  /**
+   * Citas que piden atención: un enlace escrito y sin guardar, o ninguna
+   * evidencia en una cita que aún no empieza. Las ya pasadas no cuentan: ahí no
+   * hay nada que hacer y el aviso sería ruido.
+   */
+  const pendientes = agenda.misCitas.filter((c) => (enlaces[c.id] ?? '').trim() !== ''
+    || (c.evidencias.length === 0 && new Date(c.inicio) > new Date(ahoraServidor))).length;
+
   return (
     <div className={styles.page}>
       <h1 className={styles.titulo}>Agendar entrevistas</h1>
@@ -316,10 +363,50 @@ export default function AgendaEntrevistasAlumnoPage() {
       {error && <div className={styles.error} onClick={() => setError('')}>{error}</div>}
       {aviso && <div className={styles.aviso} onClick={() => setAviso('')}>{aviso}</div>}
 
+      {/* Dos pestañas: lo que ya tengo (primero, y la que se abre) y elegir hora. Juntas, «Tus citas» con
+          sus evidencias empujaba la agenda media pantalla abajo. La pestaña de
+          citas avisa con un número si alguna necesita atención —sin evidencia,
+          o con un enlace escrito y sin guardar—, para que no se quede así sin
+          que nadie lo vea. */}
+      <div className={styles.pestanas} role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'citas'}
+          className={`${styles.pestana} ${pestana === 'citas' ? styles.pestanaActiva : ''}`}
+          onClick={() => setPestana('citas')}
+        >
+          <Icon name="event_available" size="sm" /> Tus citas
+          <span className={styles.cuenta}>{agenda.misCitas.length}</span>
+          {pendientes > 0 && (
+            <span
+              className={styles.alerta}
+              title={`${pendientes} ${pendientes === 1 ? 'cita necesita' : 'citas necesitan'} atención con sus evidencias`}
+            >
+              <Icon name="warning" size="sm" /> {pendientes}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'agenda'}
+          className={`${styles.pestana} ${pestana === 'agenda' ? styles.pestanaActiva : ''}`}
+          onClick={() => setPestana('agenda')}
+        >
+          <Icon name="calendar_month" size="sm" /> Agenda
+        </button>
+      </div>
+
+      {pestana === 'citas' && (
       <section className={styles.bloque}>
-        <h2 className={styles.subtitulo}>Tus citas</h2>
         {agenda.misCitas.length === 0 ? (
-          <p className={styles.hint}>Todavía no tienes ninguna. Elige un hueco libre abajo.</p>
+          <p className={styles.hint}>
+            Todavía no tienes ninguna. Elige un hueco libre en la pestaña{' '}
+            <button type="button" className={styles.enlaceTexto} onClick={() => setPestana('agenda')}>
+              Agenda
+            </button>.
+          </p>
         ) : (
           <ul className={styles.misCitas}>
             {agenda.misCitas.map((cita) => (
@@ -359,6 +446,14 @@ export default function AgendaEntrevistasAlumnoPage() {
                   // quitarlo, porque se perdería si llegó a tiempo.
                   sePuedeQuitar={() => new Date(cita.inicio).getTime() > Date.now()}
                 />
+                {/* Sin ninguna evidencia, se dice con todas las letras: una lista
+                    vacía no se ve, y el alumno no echa de menos lo que no ve. */}
+                {cita.evidencias.length === 0 && !(enlaces[cita.id] ?? '').trim() && (
+                  <p className={styles.sinEvidencia}>
+                    <Icon name="error_outline" size="sm" />
+                    Todavía no has agregado ninguna evidencia a esta cita.
+                  </p>
+                )}
                 <div className={styles.evidenciaAlta}>
                   <input
                     type="url"
@@ -370,13 +465,29 @@ export default function AgendaEntrevistasAlumnoPage() {
                     onKeyDown={(e) => { if (e.key === 'Enter') void agregarEvidencia(cita.id); }}
                   />
                   <DashButton
-                    variant="outline"
+                    // Con un enlace escrito pasa a botón principal: es lo único
+                    // que falta, y tiene que verse.
+                    variant={(enlaces[cita.id] ?? '').trim() ? 'primary' : 'outline'}
                     disabled={!(enlaces[cita.id] ?? '').trim() || subiendo === cita.id}
                     onClick={() => void agregarEvidencia(cita.id)}
                   >
                     {subiendo === cita.id ? 'Guardando…' : 'Agregar evidencia'}
                   </DashButton>
                 </div>
+                {(enlaces[cita.id] ?? '').trim() && subiendo !== cita.id && (
+                  <p className={styles.sinGuardar} role="status">
+                    <Icon name="warning" size="sm" />
+                    <span>
+                      Este enlace <strong>todavía no está guardado</strong>. Pulsa «Agregar evidencia»
+                      (o Enter) para guardarlo.
+                    </span>
+                  </p>
+                )}
+                {guardadaEn === cita.id && (
+                  <p className={styles.guardada} role="status">
+                    <Icon name="check_circle" size="sm" /> Evidencia guardada.
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -401,7 +512,10 @@ export default function AgendaEntrevistasAlumnoPage() {
           </div>
         )}
       </section>
+      )}
 
+      {pestana === 'agenda' && (
+      <>
       <section className={styles.bloque}>
         <h2 className={styles.subtitulo}>Oportunidades que te quedan</h2>
         <ul className={styles.competencias}>
@@ -414,7 +528,61 @@ export default function AgendaEntrevistasAlumnoPage() {
         </ul>
       </section>
 
-      {agenda.dias.map((dia) => (
+      {/* Qué significa cada color. Los dos del día en curso solo salen si hoy hay
+          entrevistas: explicar algo que no está en pantalla confunde más. */}
+      <ul className={styles.leyenda} aria-label="Qué significa cada hueco">
+        <li><span className={`${styles.muestra} ${styles.muestraLibre}`} />Libre</li>
+        <li><span className={`${styles.muestra} ${styles.muestraPronto}`} />Ya no da tiempo</li>
+        <li><span className={`${styles.muestra} ${styles.muestraOcupado}`} />Apartado por alguien</li>
+        <li><span className={`${styles.muestra} ${styles.muestraMio}`} />Tuyo</li>
+        {agenda.dias.some((d) => turnoDelDia(d, ahoraServidor)) && (
+          <>
+            <li><span className={`${styles.muestra} ${styles.muestraYa}`} />Ya pasó a entrevista</li>
+            <li><span className={`${styles.muestra} ${styles.muestraEnTurno}`} />En entrevista ahora</li>
+            <li><span className={`${styles.muestra} ${styles.muestraAhora}`} />Hora actual (según la agenda)</li>
+          </>
+        )}
+      </ul>
+
+      {/* Un día es «pasado» cuando su FECHA ya quedó atrás, no su hora: el de
+          hoy se queda a la vista aunque haya terminado, porque es donde se
+          comprueba lo que acaba de pasar. */}
+      {(() => {
+        const hoy = claveFecha(ahoraServidor);
+        const pasados = agenda.dias.filter((d) => claveFecha(d.inicio) < hoy).length;
+        const proximos = agenda.dias.length - pasados;
+        return (
+          <>
+            {pasados > 0 && (
+              <button
+                type="button"
+                className={styles.verPasados}
+                onClick={() => setVerPasados((v) => !v)}
+                aria-expanded={verPasados}
+              >
+                <Icon name={verPasados ? 'expand_less' : 'history'} size="sm" />
+                {verPasados
+                  ? 'Ocultar los días que ya pasaron'
+                  : `Ver los días que ya pasaron (${pasados})`}
+              </button>
+            )}
+            {proximos === 0 && !verPasados && (
+              <p className={styles.hint}>
+                No hay días de entrevistas próximos. Tu profesor los publicará aquí.
+              </p>
+            )}
+          </>
+        );
+      })()}
+
+      {agenda.dias
+        .filter((dia) => verPasados || claveFecha(dia.inicio) >= claveFecha(ahoraServidor))
+        .map((dia) => {
+        const turno = turnoDelDia(dia, ahoraServidor);
+        const enTurno = turno?.enTurno ? dia.huecos.find((h) => h.inicio === turno.enTurno) : null;
+        const porHorario = turno?.porHorario
+          ? dia.huecos.find((h) => h.inicio === turno.porHorario) : null;
+        return (
         <section key={dia.id} className={styles.bloque}>
           <h2 className={styles.subtitulo}>
             {fechaLarga(dia.inicio)}
@@ -422,22 +590,83 @@ export default function AgendaEntrevistasAlumnoPage() {
             {dia.cerrado && <span className={styles.cerrado}>cerrado</span>}
           </h2>
           {dia.nota && <p className={styles.diaNota}>{dia.nota}</p>}
-          <div className={styles.huecos}>
+
+          {/* «En quién vamos», solo el día de hoy. Lo de verdad (el visor del
+              profesor) va primero y grande; la hora de la agenda, debajo y
+              como referencia, para que no se lean como lo mismo. */}
+          {turno && (
+            <div className={styles.enVivo} aria-live="polite">
+              <div className={styles.enVivoFila}>
+                <span className={styles.enVivoReloj}>
+                  <Icon name="schedule" size="sm" /> {hora(ahoraServidor)}
+                </span>
+                {enTurno ? (
+                  <span className={styles.enVivoTurno}>
+                    <span className={styles.punto} aria-hidden />
+                    En entrevista: <strong>{turno.esTuTurno ? 'tú' : enTurno.alumno || 'alguien'}</strong>
+                    <span className={styles.enVivoDetalle}>(su hora era {hora(enTurno.inicio)})</span>
+                  </span>
+                ) : (
+                  <span className={styles.enVivoDetalle}>
+                    Todavía no hay nadie en el visor de preguntas.
+                  </span>
+                )}
+              </div>
+              <div className={styles.enVivoFila}>
+                {turno.retrasoMin != null && turno.retrasoMin >= 5 && (
+                  <span className={styles.retraso}>Vamos {turno.retrasoMin} min tarde</span>
+                )}
+                {turno.retrasoMin != null && turno.retrasoMin <= -5 && (
+                  <span className={styles.adelanto}>Vamos {-turno.retrasoMin} min adelantados</span>
+                )}
+                {porHorario && porHorario.inicio !== turno.enTurno && (
+                  <span className={styles.enVivoDetalle}>
+                    Según la agenda tocaría el de las {hora(porHorario.inicio)}
+                    {porHorario.mia ? ' (el tuyo)' : porHorario.alumno ? ` (${porHorario.alumno})` : ''}.
+                  </span>
+                )}
+                {turno.esTuTurno && <strong className={styles.tuTurno}>¡Es tu turno!</strong>}
+                {turno.antesDeTi != null && (
+                  <strong className={styles.antesDeTi}>
+                    {turno.antesDeTi === 0
+                      ? 'Sigues tú.'
+                      : `Antes de ti: ${turno.antesDeTi} ${turno.antesDeTi === 1 ? 'persona' : 'personas'}.`}
+                  </strong>
+                )}
+              </div>
+            </div>
+          )}
+          {/* Con nombres, los huecos se ensanchan para que quepan; un día sin
+              nadie apuntado se queda con la rejilla compacta de siempre. */}
+          <div className={`${styles.huecos} ${dia.huecos.some((h) => h.alumno) ? styles.huecosConNombre : ''}`}>
             {dia.huecos.map((hueco) => {
               const estado = estadoHueco(hueco, agendableAhora, ahoraServidor);
               const puedo = estado === 'libre' && !dia.cerrado && !sinOportunidades;
+              const quien = estado === 'mio' ? 'Tú' : hueco.alumno || null;
+              const esTurno = !!hueco.enTurno;
+              const esAhora = hueco.inicio === turno?.porHorario;
+              // Apartado y ANTERIOR al que está en el visor: ya pasó. Solo con el
+              // visor como referencia; por la hora no, que el día va con retraso.
+              const yaEntrevistado = hueco.ocupado && !!turno?.enTurno
+                && hueco.inicio < turno.enTurno;
               return (
                 <button
                   key={hueco.inicio}
                   // `libre` no tiene clase propia —es el aspecto de base—, y sin
                   // el `?? ''` acababa un "undefined" en el atributo.
-                  className={`${styles.hueco} ${styles[`hueco_${estado}`] ?? ''}`}
+                  className={[
+                    styles.hueco,
+                    styles[`hueco_${estado}`] ?? '',
+                    esTurno ? styles.hueco_enTurno : '',
+                    esAhora ? styles.hueco_ahora : '',
+                    yaEntrevistado ? styles.hueco_yaEntrevistado : '',
+                  ].join(' ')}
                   disabled={!puedo || guardando}
                   onClick={() => setEligiendo({ dia, hueco })}
                   title={{
                     libre: 'Libre: pulsa para apartarlo',
                     mio: `Tuyo: ${hueco.mia?.competencia ?? ''}`,
-                    ocupado: 'Ya lo tomó alguien',
+                    ocupado: hueco.alumno ? `Lo tomó ${hueco.alumno}` : 'Ya lo tomó alguien',
                     pronto: 'Ya no da tiempo: hay que apartar con al menos '
                       + `${reglas.horasHabilesAntelacion} horas hábiles de anticipación `
                       + `(sin contar el fin de semana). Lo más pronto que puedes es el `
@@ -445,13 +674,22 @@ export default function AgendaEntrevistasAlumnoPage() {
                     pasado: 'Ya pasó',
                   }[estado]}
                 >
-                  {hora(hueco.inicio)}
+                  {/* Una sola etiqueta: si el que está en entrevista es también
+                      el de la hora, gana «en entrevista», que es lo real. */}
+                  {esTurno
+                    ? <span className={styles.etiquetaTurno}>En entrevista</span>
+                    : esAhora && <span className={styles.etiquetaAhora}>Hora actual</span>}
+                  <span className={styles.huecoHora}>{hora(hueco.inicio)}</span>
+                  {quien && <span className={styles.huecoNombre}>{quien}</span>}
                 </button>
               );
             })}
           </div>
         </section>
-      ))}
+        );
+      })}
+      </>
+      )}
 
       {eligiendo && (
         <Modal isOpen onClose={() => setEligiendo(null)} title={`Entrevista de ${fechaYHora(eligiendo.hueco.inicio)}`}>

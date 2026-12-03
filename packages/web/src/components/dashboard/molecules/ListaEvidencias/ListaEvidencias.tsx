@@ -1,10 +1,6 @@
 import Icon from '../../atoms/Icon/Icon';
-import {
-  HORAS_ANTELACION_EVIDENCIA,
-  evidenciaATiempo,
-  fechaYHoraCorta,
-  horasDeAntelacion,
-} from '../../../../utils/agenda';
+import MotivoTarde from '../MotivoTarde/MotivoTarde';
+import { evidenciaATiempo, fechaYHoraCorta } from '../../../../utils/agenda';
 import type { Evidencia } from '../../../../types/agenda';
 import styles from './ListaEvidencias.module.css';
 
@@ -29,6 +25,8 @@ interface Props {
    * que ya pasó se queda: quitarlo borraría también si llegó a tiempo.
    */
   sePuedeQuitar?: (e: Evidencia) => boolean;
+  /** Quién la lee, para explicar el «tarde» en su voz. Por defecto, el alumno. */
+  voz?: 'alumno' | 'profesor';
 }
 
 /**
@@ -42,22 +40,10 @@ interface Props {
  * `rel="noopener noreferrer"` no es adorno: el enlace lo escribe un alumno y lo
  * abre el profesor desde su panel.
  */
-/**
- * «3 h de antelación», «2 h de retraso». Para el rótulo de la que llegó tarde.
- *
- * En horas y no en «hace tanto» porque lo que importa no es cuándo se subió
- * respecto de hoy, sino respecto de SU cita, que puede haber sido en marzo.
- */
-function resumenAntelacion(subidaIso: string, citaIso: string): string {
-  const horas = horasDeAntelacion(subidaIso, citaIso);
-  if (horas < 0) return `${Math.round(-horas)} h de retraso sobre su hora`;
-  if (horas < 1) return 'menos de una hora de antelación';
-  return `${Math.round(horas)} h de antelación`;
-}
 
 export default function ListaEvidencias({
   evidencias, enVuelo = null, conCompetencia = false, vacio, citaInicio = null, onQuitar,
-  sePuedeQuitar,
+  sePuedeQuitar, voz = 'alumno',
 }: Props) {
   if (evidencias.length === 0) {
     return vacio ? <p className={styles.vacio}>{vacio}</p> : null;
@@ -92,13 +78,8 @@ export default function ListaEvidencias({
             {fechaYHoraCorta(e.createdAt)}
           </span>
           {suCita && !evidenciaATiempo(e.createdAt, suCita) && (
-            <span
-              className={styles.tarde}
-              title={`Se pide con ${HORAS_ANTELACION_EVIDENCIA} horas de antelación y esta llegó con ${resumenAntelacion(e.createdAt, suCita)}`}
-            >
-              <Icon name="schedule" size="sm" />
-              tarde
-            </span>
+            // Con su explicación: qué regla no cumple y con qué fechas.
+            <MotivoTarde subida={e.createdAt} cita={suCita} voz={voz} />
           )}
           {onQuitar && (!sePuedeQuitar || sePuedeQuitar(e)) && (
             <button

@@ -8,6 +8,47 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **En «Agendar entrevistas» el alumno ve quién apartó cada hueco.** Los huecos
+  ocupados llevan el nombre de quien los tomó (el propio sale como «Tú»), para
+  que el día de las entrevistas cada quien sepa quién va antes y quién después
+  cuando el horario se retrasa. La competencia de los demás sigue sin
+  enseñarse. Los días con alguien apuntado ensanchan sus huecos para que quepa
+  el nombre; los libres, cerrados o pasados se ven como antes.
+- **«Agendar entrevistas» sigue el día en vivo.** El día de las entrevistas, un
+  aviso arriba de la rejilla dice la hora, a quién tiene el profesor ahora en el
+  visor de preguntas (y cuál era su hora), cuántos minutos de retraso lleva el
+  día y cuántas personas faltan antes de ti. En la rejilla, el hueco en
+  entrevista sale en azul, el que tocaría por la hora con un contorno ámbar
+  discontinuo («Hora actual») y los que ya pasaron, apagados y con la hora
+  tachada. Una leyenda explica cada color. Ese día la agenda se relee cada 15
+  segundos en lugar de cada minuto.
+- **«Agendar entrevistas» ya no enseña los días que pasaron.** La lista de días
+  empieza en hoy (o en el próximo); los anteriores quedan detrás de «Ver los días
+  que ya pasaron (N)», para no tener que bajar entre días viejos.
+- **«Agendar entrevistas» en dos pestañas, y avisos de evidencia.** «Tus citas»
+  (citas y evidencias, la que se abre primero) y «Agenda» (oportunidades,
+  leyenda y días) van en pestañas separadas; al apartar un hueco se pasa sola a «Tus citas». Cada cita
+  avisa si no tiene ninguna evidencia, y si hay un enlace escrito que todavía
+  no se guardó lo dice debajo del campo, con el botón resaltado; al guardarlo
+  confirma «Evidencia guardada». La pestaña lleva un aviso con cuántas citas
+  necesitan atención, y salir de la página con un enlace sin guardar pide
+  confirmación.
+- **La etiqueta «tarde» de una evidencia explica por qué.** Al pasar el ratón,
+  enfocarla o tocarla (en el móvil se abre abajo de la pantalla) dice la regla
+  —24 horas hábiles antes de la entrevista—, la hora de la entrevista, cuándo se
+  subió y con cuántas horas hábiles, y el límite para subirla a tiempo. Si entre
+  el límite y la entrevista hay un fin de semana, lo dice: el sábado y el
+  domingo no cuentan. En el panel del profesor sale con la misma información en
+  tercera persona.
+- **Turno de entrevista en la barra superior (solo alumnos).** El día que el
+  alumno tiene entrevista, la barra de arriba dice, en cualquier pantalla, a
+  quién tiene el profesor en el visor de preguntas y cuántos faltan para él
+  («En entrevista: Valeria · Faltan 2 para ti», «Sigues tú», «¡Es tu turno!»).
+  Sin nadie en el visor, dice su hora y cuenta desde la hora actual. Es solo
+  del grupo abierto, se actualiza cada 20 segundos y desaparece si no tiene
+  cita ese día o si la suya ya pasó. En el celular, donde la barra no tiene
+  sitio, sale como una tarjeta arriba del menú lateral. Al pulsarlo lleva a
+  «Agendar entrevistas».
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por
@@ -89,6 +130,11 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   completa, agrupada por día.
 
 ### Changed
+- **Las evidencias se piden con 24 horas HÁBILES de antelación**, como para
+  agendar, y no con 24 horas de reloj. Para una entrevista del lunes a las
+  12:15 el límite es el viernes a las 12:15: subirla el sábado o el domingo ya
+  es tarde. Cambia qué evidencias se marcan «tarde» en la pantalla del alumno,
+  en sus competencias y en la tabla del profesor, incluidas las ya entregadas.
 - **El sitio público ya no trae enlaces fijos de TC2005B.** Se quitan el botón
   «Agendar Entrevistas» de la barra y el pie de página («Enlaces importantes»
   y la leyenda del Tec), que salían igual en el calendario público de

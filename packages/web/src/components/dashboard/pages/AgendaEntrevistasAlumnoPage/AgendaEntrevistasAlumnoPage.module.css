@@ -93,6 +93,170 @@
   background: transparent;
 }
 
+/* Con el nombre dentro el hueco tiene que poderse LEER: se apaga menos que uno
+   pasado y vacío. Y NO se apaga más cuando su hora ya pasó: el día de las
+   entrevistas se va con retraso, y el de las 11:50 puede seguir esperando a las
+   12:05; apagarlo diría que ya entró. */
+.hueco_ocupado { opacity: 0.85; }
+
+/* Días con alguien apuntado: huecos más anchos para que quepa el nombre. */
+.huecosConNombre {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.hueco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.huecoHora { font-variant-numeric: tabular-nums; }
+
+/* Dos líneas como mucho: un nombre completo largo no debe estirar la fila. */
+.huecoNombre {
+  max-width: 100%;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+/* ── El día en curso ───────────────────────────────────────────────────
+   Dos marcas que NO deben confundirse:
+   - «En entrevista» (azul, relleno, con punto): quien el profesor tiene en el
+     visor. Es lo real.
+   - «Hora actual» (ámbar, solo contorno discontinuo): lo que tocaría según la
+     agenda. Es solo referencia. */
+.hueco_enTurno {
+  opacity: 1;
+  border: 2px solid var(--estado-info-color);
+  background: var(--estado-info-bg);
+  color: var(--estado-info-color);
+  font-weight: 600;
+}
+
+/* Ya pasó a entrevista (anterior al del visor): se apaga y se tacha la hora. */
+.hueco_yaEntrevistado { opacity: 0.4; }
+.hueco_yaEntrevistado .huecoHora { text-decoration: line-through; }
+
+.hueco_ahora {
+  opacity: 1;
+  outline: 2px dashed var(--estado-aviso-color);
+  outline-offset: 2px;
+}
+
+.etiquetaTurno,
+.etiquetaAhora {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.etiquetaTurno { color: var(--estado-info-color); }
+.etiquetaAhora { color: var(--estado-aviso-color); }
+
+.enVivo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 var(--space-sm);
+  padding: 10px 14px;
+  border: 1px solid var(--estado-info-border, var(--border-color));
+  border-radius: var(--border-radius);
+  background: var(--estado-info-bg);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.enVivoFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.enVivoReloj {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.enVivoTurno {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.enVivoDetalle { color: var(--text-muted); font-size: 0.85rem; }
+
+.punto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--estado-info-color);
+  animation: latido 1.6s ease-in-out infinite;
+}
+
+@keyframes latido {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .punto { animation: none; }
+}
+
+.retraso { color: var(--estado-aviso-color); font-weight: 600; }
+.adelanto { color: var(--estado-exito-color); font-weight: 600; }
+.antesDeTi,
+.tuTurno { color: var(--estado-exito-color); }
+
+/* ── Leyenda ───────────────────────────────────────────────────────── */
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.leyenda li { display: inline-flex; align-items: center; gap: 6px; }
+
+.muestra {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-card);
+}
+.muestraPronto { border-style: dashed; background: transparent; }
+.muestraOcupado { opacity: 0.85; background: transparent; }
+.muestraMio {
+  border-color: var(--estado-exito-color);
+  background: var(--estado-exito-bg);
+}
+.muestraEnTurno {
+  border: 2px solid var(--estado-info-color);
+  background: var(--estado-info-bg);
+}
+.muestraYa { opacity: 0.4; background: transparent; }
+.muestraAhora {
+  border: 2px dashed var(--estado-aviso-color);
+  background: transparent;
+}
+
 .hueco_pronto {
   border-style: dashed;
   color: var(--text-muted);
@@ -336,3 +500,107 @@
 }
 
 .atajoSecundario:hover { border-color: var(--sidebar-active-color); }
+
+/* Discreto: es la puerta a lo que normalmente no hace falta ver. */
+.verPasados {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--space-md);
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.verPasados:hover { color: var(--text-primary); border-color: var(--dash-primary); }
+
+/* ── Pestañas ──────────────────────────────────────────────────────── */
+.pestanas {
+  display: flex;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestanaActiva {
+  color: var(--dash-primary);
+  border-bottom-color: var(--dash-primary);
+}
+
+.cuenta {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.alerta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 7px 0 4px;
+  border-radius: 999px;
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+  font-size: 0.75rem;
+}
+
+.enlaceTexto {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dash-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── Avisos de evidencia ───────────────────────────────────────────── */
+.sinEvidencia,
+.sinGuardar,
+.guardada {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--border-radius);
+  font-size: 0.85rem;
+}
+
+.sinEvidencia {
+  border: 1px solid var(--estado-error-border, var(--border-color));
+  background: var(--estado-error-bg);
+  color: var(--estado-error-color);
+}
+
+.sinGuardar {
+  border: 1px solid var(--estado-aviso-border, var(--border-color));
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+}
+
+.guardada {
+  border: 1px solid var(--estado-exito-border, var(--border-color));
+  background: var(--estado-exito-bg);
+  color: var(--estado-exito-color);
+}

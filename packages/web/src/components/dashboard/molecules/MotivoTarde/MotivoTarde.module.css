@@ -1,0 +1,77 @@
+.contenedor {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* El mismo aspecto que tenía la etiqueta; ahora es un botón con su «?». */
+.tarde {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 8px;
+  border: none;
+  border-radius: 999px;
+  background: var(--estado-error-bg);
+  color: var(--estado-error-color);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: help;
+}
+
+.tarde:focus-visible {
+  outline: 2px solid var(--estado-error-color);
+  outline-offset: 2px;
+}
+
+.globo {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(320px, 80vw);
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  background: var(--bg-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+}
+
+.titulo { font-size: 0.88rem; }
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--dash-bg-subtle);
+}
+
+.nota {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+/* En el móvil la etiqueta queda a la derecha de una fila estrecha y el globo se
+   salía por la izquierda: ahí se abre como una hoja fija abajo de la pantalla. */
+@media (max-width: 600px) {
+  .globo {
+    position: fixed;
+    top: auto;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    width: auto;
+  }
+}

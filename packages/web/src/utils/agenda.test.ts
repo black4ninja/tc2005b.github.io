@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   diaMasProximo, estadoHueco, expandirFechas, intentoTerminado, puedeSerOtroIntento, semanasDelMes,
+  turnoDelDia,
 } from './agenda';
 
 describe('estadoHueco', () => {
@@ -192,5 +193,59 @@ describe('semanasDelMes', () => {
       const ultima = semanas[semanas.length - 1];
       expect(ultima.some((d) => d.delMes)).toBe(true);
     }
+  });
+});
+
+describe('turnoDelDia', () => {
+  // 11:00–11:30 en Querétaro (UTC-6), huecos de 5 minutos.
+  const h = (min: number, extra: Partial<{ ocupado: boolean; mia: unknown; enTurno: boolean }> = {}) => ({
+    inicio: new Date(Date.UTC(2026, 11, 3, 17, min)).toISOString(),
+    ocupado: false, mia: null, ...extra,
+  });
+  const dia = (huecos: ReturnType<typeof h>[]) => ({
+    inicio: new Date(Date.UTC(2026, 11, 3, 17, 0)).toISOString(),
+    fin: new Date(Date.UTC(2026, 11, 3, 17, 30)).toISOString(),
+    duracionSegundos: 300,
+    huecos,
+  });
+  const a = (min: number) => new Date(Date.UTC(2026, 11, 3, 17, min)).toISOString();
+
+  it('otro día no tiene turno', () => {
+    expect(turnoDelDia(dia([h(0)]), new Date(Date.UTC(2026, 11, 4, 17, 0)).toISOString())).toBeNull();
+  });
+
+  it('el hueco por horario es el que contiene la hora actual', () => {
+    const t = turnoDelDia(dia([h(0), h(5), h(10)]), a(7));
+    expect(t?.porHorario).toBe(h(5).inicio);
+    expect(t?.enTurno).toBeNull();
+  });
+
+  it('con el visor puesto, mide el retraso y cuenta quién va antes que tú', () => {
+    const t = turnoDelDia(dia([
+      h(0, { ocupado: true, enTurno: true }),
+      h(5, { ocupado: true }),
+      h(10),
+      h(15, { ocupado: true }),
+      h(20, { ocupado: true, mia: { id: 'x' } }),
+    ]), a(12));
+    expect(t?.enTurno).toBe(h(0).inicio);
+    expect(t?.retrasoMin).toBe(12);
+    // Los de 11:05 y 11:15; el de 11:00 está dentro, no esperando.
+    expect(t?.antesDeTi).toBe(2);
+    expect(t?.esTuTurno).toBe(false);
+  });
+
+  it('sin visor, cuenta desde la hora actual', () => {
+    const t = turnoDelDia(dia([
+      h(0, { ocupado: true }), h(5, { ocupado: true }), h(10, { ocupado: true }),
+      h(15, { ocupado: true, mia: { id: 'x' } }),
+    ]), a(6));
+    expect(t?.antesDeTi).toBe(1);
+  });
+
+  it('si el del visor eres tú, es tu turno', () => {
+    const t = turnoDelDia(dia([h(0, { ocupado: true, mia: { id: 'x' }, enTurno: true })]), a(3));
+    expect(t?.esTuTurno).toBe(true);
+    expect(t?.antesDeTi).toBeNull();
   });
 });

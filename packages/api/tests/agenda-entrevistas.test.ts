@@ -3,7 +3,7 @@ import {
   esDiaHabil, sumarHorasHabiles, puedeAgendar, puedeCancelar, huecosDelDia, huecoAbierto,
   numerarIntentos, planificarBloques, puedeSerOtroIntento, entrevistaTerminada,
   huecosConEntrevistaPasada, intentosPorCita, cancelarRenumeraUnaPasada, periodoEvaluado,
-  citaParaEvidencia,
+  citaParaEvidencia, citaEnElVisor, turnoDelAlumno,
 } from '../src/services/agenda-entrevistas.service.js';
 
 /**
@@ -488,5 +488,68 @@ describe('citaParaEvidencia', () => {
   it('sin ninguna por delante se queda suelta', () => {
     expect(citaParaEvidencia([{ id: 'pasada', inicio: qro('2026-10-01T10:00:00') }], ahora)).toBe(null);
     expect(citaParaEvidencia([], ahora)).toBe(null);
+  });
+});
+
+describe('citaEnElVisor', () => {
+  const ahora = qro('2026-12-03T12:05:00');
+  const citas = [
+    { id: 'c1', alumnoId: 'a1', competenciaId: 'k1', intento: 1, inicio: qro('2026-12-03T11:50:00') },
+    { id: 'c2', alumnoId: 'a1', competenciaId: 'k1', intento: 2, inicio: qro('2026-12-07T11:00:00') },
+    { id: 'c3', alumnoId: 'a2', competenciaId: 'k1', intento: 1, inicio: qro('2026-12-03T11:55:00') },
+  ];
+
+  it('cruza la asignación proyectada con su cita por alumno, competencia e intento', () => {
+    expect(citaEnElVisor({ alumnoId: 'a1', hueco: 'k1::1' }, citas, ahora)).toBe('c1');
+    expect(citaEnElVisor({ alumnoId: 'a2', hueco: 'k1::1' }, citas, ahora)).toBe('c3');
+  });
+
+  it('sin nada proyectado, o sin cita que le corresponda, no hay turno', () => {
+    expect(citaEnElVisor(null, citas, ahora)).toBeNull();
+    expect(citaEnElVisor({ alumnoId: 'a3', hueco: 'k1::1' }, citas, ahora)).toBeNull();
+  });
+
+  it('una proyección que se quedó puesta de otro día no marca a nadie', () => {
+    // El 2.º intento de a1 es el lunes 7: proyectarlo hoy no lo pone «en turno».
+    expect(citaEnElVisor({ alumnoId: 'a1', hueco: 'k1::2' }, citas, ahora)).toBeNull();
+  });
+});
+
+describe('turnoDelAlumno', () => {
+  const c = (id: string, alumnoId: string, hhmm: string, dia = '2026-12-03') => ({
+    id, alumnoId, nombre: `Alumno ${alumnoId}`, inicio: qro(`${dia}T${hhmm}:00`),
+  });
+  const citas = [
+    c('c1', 'a1', '11:50'), c('c2', 'a2', '11:55'), c('c3', 'a3', '12:00'),
+    c('c4', 'yo', '12:15'), c('c5', 'a5', '12:20'), c('c6', 'yo', '11:00', '2026-12-07'),
+  ];
+  const ahora = qro('2026-12-03T12:05:00');
+
+  it('con el visor puesto: quién está y cuántos faltan antes de mí', () => {
+    const t = turnoDelAlumno(citas, 'c1', 'yo', ahora);
+    expect(t?.enTurno?.nombre).toBe('Alumno a1');
+    expect(t?.antesDeTi).toBe(2); // 11:55 y 12:00
+    expect(t?.esTuTurno).toBe(false);
+  });
+
+  it('si el del visor soy yo, es mi turno', () => {
+    expect(turnoDelAlumno(citas, 'c4', 'yo', ahora)?.esTuTurno).toBe(true);
+  });
+
+  it('si el visor ya pasó de mi hora, no enseña nada', () => {
+    expect(turnoDelAlumno(citas, 'c5', 'yo', ahora)).toBeNull();
+  });
+
+  it('sin cita hoy no enseña nada, aunque tenga otra otro día', () => {
+    expect(turnoDelAlumno(citas, 'c1', 'a9', ahora)).toBeNull();
+    expect(turnoDelAlumno(citas, null, 'yo', qro('2026-12-07T09:00:00'))?.miCita)
+      .toBe(qro('2026-12-07T11:00:00').toISOString());
+  });
+
+  it('sin visor cuenta desde la hora, y deja de enseñarse una hora después de la cita', () => {
+    const t = turnoDelAlumno(citas, null, 'yo', ahora);
+    expect(t?.enTurno).toBeNull();
+    expect(t?.antesDeTi).toBe(0); // las de antes de las 12:05 ya no cuentan
+    expect(turnoDelAlumno(citas, null, 'yo', qro('2026-12-03T13:16:00'))).toBeNull();
   });
 });

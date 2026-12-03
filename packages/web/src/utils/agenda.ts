@@ -278,17 +278,50 @@ export function nombreMes(anio: number, mes: number): string {
 /* ── Evidencias a tiempo ───────────────────────────────────────────────── */
 
 /**
- * Con cuánta antelación hay que tener subida la evidencia.
+ * Con cuánta antelación hay que tener subida la evidencia: 24 horas HÁBILES,
+ * como para agendar. El fin de semana no cuenta, así que para una entrevista
+ * del lunes a las 12:15 el límite es el viernes a las 12:15; subirla el sábado
+ * ya es tarde.
  *
- * Horas NATURALES, no hábiles como las de agendar (`horasHabilesAntelacion`).
- * Son dos reglas distintas aunque coincida el número: agendar con 24 horas
- * hábiles protege al profesor de que le llenen la agenda de un día para otro,
- * y esto le da tiempo de LEER lo que entregó el alumno antes de sentarse con
- * él. Eso segundo se mide en tiempo de reloj —el domingo por la tarde cuenta—,
- * y contarlo en horas hábiles señalaría como tarde a media clase por entregar
- * el viernes para el lunes.
+ * Antes se contaba en horas de reloj. Se cambió a petición de los profesores:
+ * la regla que aplican y explican en clase es la de horas hábiles, y la
+ * pantalla daba por buena justo la entrega del fin de semana que ellos marcan
+ * como tarde.
  */
 export const HORAS_ANTELACION_EVIDENCIA = 24;
+
+/** ¿Ese instante cae en un día hábil (lunes a viernes) en la zona del curso? */
+const DIA_SEMANA = new Intl.DateTimeFormat('en-US', { timeZone: ZONA, weekday: 'short' });
+/** Por hora: el día de la semana no cambia a mitad de una hora en ninguna zona real. */
+const habilPorHora = new Map<number, boolean>();
+function esHabil(t: number): boolean {
+  const h = Math.floor(t / 3_600_000);
+  let v = habilPorHora.get(h);
+  if (v === undefined) {
+    const d = DIA_SEMANA.format(new Date(h * 3_600_000));
+    v = d !== 'Sat' && d !== 'Sun';
+    if (habilPorHora.size > 5000) habilPorHora.clear();
+    habilPorHora.set(h, v);
+  }
+  return v;
+}
+
+/**
+ * `hasta` MENOS N horas hábiles. Es el espejo de `sumarHorasHabiles` del
+ * servidor: minuto a minuto, saltándose el fin de semana, para que el cambio de
+ * horario no desfase el resultado una hora.
+ */
+export function restarHorasHabiles(hasta: Date, horas: number): Date {
+  let restantes = Math.round(horas * 60);
+  let t = hasta.getTime();
+  const tope = t - 30 * 24 * 3_600_000;
+  while (restantes > 0 && t > tope) {
+    // El minuto que TERMINA en t es [t-1min, t): se juzga por donde empieza.
+    t -= 60_000;
+    if (esHabil(t)) restantes -= 1;
+  }
+  return new Date(t);
+}
 
 /** `mié 2 sep, 18:42` — cuándo se subió algo. */
 export function fechaYHoraCorta(iso: string): string {
@@ -308,14 +341,42 @@ export function horasDeAntelacion(subidaIso: string, citaIso: string): number {
   return (new Date(citaIso).getTime() - new Date(subidaIso).getTime()) / 3_600_000;
 }
 
-/** ¿Esa evidencia llegó con la antelación pedida? */
-export function evidenciaATiempo(subidaIso: string, citaIso: string): boolean {
-  return horasDeAntelacion(subidaIso, citaIso) >= HORAS_ANTELACION_EVIDENCIA;
+/**
+ * Cuántas horas HÁBILES hay entre dos instantes (0 si `hasta` no es posterior).
+ * Para decir con cuánta antelación real llegó algo: «50 h antes» de sábado a
+ * lunes engaña, porque de esas solo cuentan las del lunes.
+ */
+export function horasHabilesEntre(desdeIso: string, hastaIso: string): number {
+  let t = new Date(desdeIso).getTime();
+  const fin = Math.min(new Date(hastaIso).getTime(), t + 30 * 24 * 3_600_000);
+  let minutos = 0;
+  while (t < fin) {
+    if (esHabil(t)) minutos += 1;
+    t += 60_000;
+  }
+  return minutos / 60;
 }
 
-/** El instante a partir del cual ya es tarde para subir nada de esa cita. */
+/** ¿Esa evidencia llegó con la antelación pedida? El límite exacto cuenta. */
+export function evidenciaATiempo(subidaIso: string, citaIso: string): boolean {
+  return new Date(subidaIso).getTime() <= limiteDeEntrega(citaIso).getTime();
+}
+
+const limites = new Map<string, Date>();
+
+/**
+ * El instante a partir del cual ya es tarde para subir nada de esa cita: su
+ * hora menos 24 horas hábiles. Se guarda por cita: la tabla del profesor lo
+ * pregunta por cada evidencia y el cálculo es de minuto en minuto.
+ */
 export function limiteDeEntrega(citaIso: string): Date {
-  return new Date(new Date(citaIso).getTime() - HORAS_ANTELACION_EVIDENCIA * 3_600_000);
+  let l = limites.get(citaIso);
+  if (!l) {
+    l = restarHorasHabiles(new Date(citaIso), HORAS_ANTELACION_EVIDENCIA);
+    if (limites.size > 2000) limites.clear();
+    limites.set(citaIso, l);
+  }
+  return l;
 }
 
 export type ProblemaEvidencias =
@@ -347,4 +408,69 @@ export function problemaDeEvidencias(
   // Basta con que UNA llegue tarde: la entrega es el conjunto, y colar a última
   // hora la pieza que faltaba es justamente lo que la regla quiere ver.
   return evidencias.some((e) => !evidenciaATiempo(e.createdAt, citaIso)) ? 'tarde' : null;
+}
+
+/**
+ * En qué punto va un día de entrevistas, visto por el alumno.
+ *
+ * Hay dos referencias y a propósito no se mezclan:
+ * - `porHorario`: el hueco cuya hora es AHORA. Es lo que «debería» estar
+ *   pasando según la agenda.
+ * - `enTurno`: el hueco que el profesor tiene en el visor de preguntas. Es lo
+ *   que pasa DE VERDAD, y lo que vale cuando el día va con retraso.
+ *
+ * `retrasoMin` compara las dos: cuántos minutos lleva de retraso (o de
+ * adelanto, en negativo) el que está en entrevista respecto de su hora. Y
+ * `antesDeTi` cuenta las citas que quedan entre quien está ahora —el del visor,
+ * o la hora actual si el visor no tiene a nadie— y la tuya, sin contar ninguna
+ * de las dos.
+ *
+ * Null si ese día no es hoy: fuera de su día no hay nada que seguir.
+ */
+export interface TurnoDelDia {
+  porHorario: string | null;
+  enTurno: string | null;
+  retrasoMin: number | null;
+  antesDeTi: number | null;
+  esTuTurno: boolean;
+}
+
+export function turnoDelDia(
+  dia: {
+    inicio: string;
+    fin: string;
+    duracionSegundos: number;
+    huecos: { inicio: string; ocupado: boolean; mia: unknown | null; enTurno?: boolean }[];
+  },
+  ahora: string,
+): TurnoDelDia | null {
+  if (claveFecha(dia.inicio) !== claveFecha(ahora)) return null;
+  const t = new Date(ahora).getTime();
+  const dur = dia.duracionSegundos * 1000;
+  const porHorario = dia.huecos.find((h) => {
+    const i = new Date(h.inicio).getTime();
+    return i <= t && t < i + dur;
+  })?.inicio ?? null;
+  const turno = dia.huecos.find((h) => h.enTurno) ?? null;
+  const enTurno = turno?.inicio ?? null;
+  const retrasoMin = enTurno ? Math.round((t - new Date(enTurno).getTime()) / 60000) : null;
+  const mia = dia.huecos.find((h) => h.mia);
+  const esTuTurno = !!turno?.mia;
+
+  // Desde dónde se cuenta: el visor manda; sin visor, la hora actual. Antes de
+  // que empiece el día, desde el principio.
+  const desde = enTurno ?? porHorario;
+  let antesDeTi: number | null = null;
+  if (mia && !esTuTurno) {
+    const fin = new Date(mia.inicio).getTime();
+    const ini = desde ? new Date(desde).getTime() : -Infinity;
+    if (fin > ini) {
+      antesDeTi = dia.huecos.filter((h) => {
+        const i = new Date(h.inicio).getTime();
+        // `desde` no cuenta: es quien está ahora, no quien espera.
+        return h.ocupado && !h.mia && i < fin && (desde ? i > ini : true);
+      }).length;
+    }
+  }
+  return { porHorario, enTurno, retrasoMin, antesDeTi, esTuTurno };
 }

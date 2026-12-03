@@ -1,5 +1,7 @@
 import Icon from '../../atoms/Icon/Icon';
 import ProfileMenu from '../../molecules/ProfileMenu/ProfileMenu';
+import TurnoEntrevista from '../../molecules/TurnoEntrevista/TurnoEntrevista';
+import { useEsMovil } from '../../../../hooks/useEsMovil';
 import { useAuth } from '../../../../context/AuthContext';
 import { useDiagramasNav } from '../../../../context/DiagramasNavContext';
 import { useEjerciciosNav } from '../../../../context/EjerciciosNavContext';
@@ -54,6 +56,7 @@ function ProgresoModulo() {
 
 export default function DashboardHeader({ role, collapsed, onToggleSidebar }: DashboardHeaderProps) {
   const { user } = useAuth();
+  const esMovil = useEsMovil();
   const profileName = user?.email || '';
   // Al alumno no se le pone etiqueta: es el caso común y no le dice nada. El rol
   // solo se muestra cuando es de staff, para saber con qué sesión se está.
@@ -72,6 +75,9 @@ export default function DashboardHeader({ role, collapsed, onToggleSidebar }: Da
       </div>
       <div className={styles.center}>
         <ProgresoModulo />
+        {/* El turno de entrevista: solo alumnos, y solo si tienen cita hoy. En
+            el celular no cabe aquí: va en el sidebar (ver Sidebar). */}
+        {role === 'alumno' && !esMovil && <TurnoEntrevista />}
       </div>
       <div className={styles.right}>
         {/* La agenda junta TODOS los grupos, así que no cabe en el sidebar del
