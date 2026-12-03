@@ -93,6 +93,9 @@ export default function AgendaEntrevistasAlumnoPage() {
    * que bajar media página para encontrarlo.
    */
   const [verPasados, setVerPasados] = useState(false);
+  const [pestana, setPestana] = useState<'agenda' | 'citas'>('agenda');
+  /** La cita cuya evidencia se acaba de guardar, para confirmarlo ahí mismo. */
+  const [guardadaEn, setGuardadaEn] = useState<string | null>(null);
   const recibidaEn = useRef(Date.now());
   const [ahoraLocal, setAhoraLocal] = useState(() => Date.now());
 
@@ -144,6 +147,19 @@ export default function AgendaEntrevistasAlumnoPage() {
     };
   }, [cargar, enVivo]);
 
+  /**
+   * Enlaces escritos y SIN guardar. Varios alumnos pegaban el enlace y se iban
+   * sin pulsar «Agregar evidencia», convencidos de que ya estaba. Mientras haya
+   * alguno, salir de la página pide confirmación.
+   */
+  const sinGuardar = Object.values(enlaces).some((v) => v.trim() !== '');
+  useEffect(() => {
+    if (!sinGuardar) return;
+    function avisar(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = ''; }
+    window.addEventListener('beforeunload', avisar);
+    return () => window.removeEventListener('beforeunload', avisar);
+  }, [sinGuardar]);
+
   async function reservar(competenciaId: string) {
     if (!eligiendo || !grupoId) return;
     setError('');
@@ -161,7 +177,10 @@ export default function AgendaEntrevistasAlumnoPage() {
         throw new Error(err.message || 'No se pudo agendar');
       }
       setEligiendo(null);
-      setAviso(`Listo: ${fechaYHora(eligiendo.hueco.inicio)}.`);
+      setAviso(`Listo: ${fechaYHora(eligiendo.hueco.inicio)}. Agrega aquí tu evidencia.`);
+      // Directo a la cita: lo siguiente que hay que hacer es entregar la
+      // evidencia, y es donde se olvidaba.
+      setPestana('citas');
       // Se recarga entera y no se pinta por adelantado: un hueco lo puede tomar
       // otro entre que se ve y se pulsa, y lo que manda es lo que quedó.
       await cargar();
@@ -197,6 +216,8 @@ export default function AgendaEntrevistasAlumnoPage() {
       }
       setEnlaces((e) => ({ ...e, [citaId]: '' }));
       await cargar();
+      setGuardadaEn(citaId);
+      window.setTimeout(() => setGuardadaEn((g) => (g === citaId ? null : g)), 5000);
     } catch (err: unknown) {
       setError(mensajeDeError(err, 'No se pudo guardar la evidencia'));
     } finally {
@@ -273,6 +294,14 @@ export default function AgendaEntrevistasAlumnoPage() {
   const ahoraServidor = adelantar(agenda.serverNow, transcurrido);
   const agendableAhora = adelantar(agenda.agendableDesde, transcurrido + MARGEN_MS);
 
+  /**
+   * Citas que piden atención: un enlace escrito y sin guardar, o ninguna
+   * evidencia en una cita que aún no empieza. Las ya pasadas no cuentan: ahí no
+   * hay nada que hacer y el aviso sería ruido.
+   */
+  const pendientes = agenda.misCitas.filter((c) => (enlaces[c.id] ?? '').trim() !== ''
+    || (c.evidencias.length === 0 && new Date(c.inicio) > new Date(ahoraServidor))).length;
+
   return (
     <div className={styles.page}>
       <h1 className={styles.titulo}>Agendar entrevistas</h1>
@@ -334,10 +363,50 @@ export default function AgendaEntrevistasAlumnoPage() {
       {error && <div className={styles.error} onClick={() => setError('')}>{error}</div>}
       {aviso && <div className={styles.aviso} onClick={() => setAviso('')}>{aviso}</div>}
 
+      {/* Dos pestañas: elegir hora y lo que ya tengo. Juntas, «Tus citas» con
+          sus evidencias empujaba la agenda media pantalla abajo. La pestaña de
+          citas avisa con un número si alguna necesita atención —sin evidencia,
+          o con un enlace escrito y sin guardar—, para que no se quede así sin
+          que nadie lo vea. */}
+      <div className={styles.pestanas} role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'agenda'}
+          className={`${styles.pestana} ${pestana === 'agenda' ? styles.pestanaActiva : ''}`}
+          onClick={() => setPestana('agenda')}
+        >
+          <Icon name="calendar_month" size="sm" /> Agenda
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={pestana === 'citas'}
+          className={`${styles.pestana} ${pestana === 'citas' ? styles.pestanaActiva : ''}`}
+          onClick={() => setPestana('citas')}
+        >
+          <Icon name="event_available" size="sm" /> Tus citas
+          <span className={styles.cuenta}>{agenda.misCitas.length}</span>
+          {pendientes > 0 && (
+            <span
+              className={styles.alerta}
+              title={`${pendientes} ${pendientes === 1 ? 'cita necesita' : 'citas necesitan'} atención con sus evidencias`}
+            >
+              <Icon name="warning" size="sm" /> {pendientes}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {pestana === 'citas' && (
       <section className={styles.bloque}>
-        <h2 className={styles.subtitulo}>Tus citas</h2>
         {agenda.misCitas.length === 0 ? (
-          <p className={styles.hint}>Todavía no tienes ninguna. Elige un hueco libre abajo.</p>
+          <p className={styles.hint}>
+            Todavía no tienes ninguna. Elige un hueco libre en la pestaña{' '}
+            <button type="button" className={styles.enlaceTexto} onClick={() => setPestana('agenda')}>
+              Agenda
+            </button>.
+          </p>
         ) : (
           <ul className={styles.misCitas}>
             {agenda.misCitas.map((cita) => (
@@ -377,6 +446,14 @@ export default function AgendaEntrevistasAlumnoPage() {
                   // quitarlo, porque se perdería si llegó a tiempo.
                   sePuedeQuitar={() => new Date(cita.inicio).getTime() > Date.now()}
                 />
+                {/* Sin ninguna evidencia, se dice con todas las letras: una lista
+                    vacía no se ve, y el alumno no echa de menos lo que no ve. */}
+                {cita.evidencias.length === 0 && !(enlaces[cita.id] ?? '').trim() && (
+                  <p className={styles.sinEvidencia}>
+                    <Icon name="error_outline" size="sm" />
+                    Todavía no has agregado ninguna evidencia a esta cita.
+                  </p>
+                )}
                 <div className={styles.evidenciaAlta}>
                   <input
                     type="url"
@@ -388,13 +465,29 @@ export default function AgendaEntrevistasAlumnoPage() {
                     onKeyDown={(e) => { if (e.key === 'Enter') void agregarEvidencia(cita.id); }}
                   />
                   <DashButton
-                    variant="outline"
+                    // Con un enlace escrito pasa a botón principal: es lo único
+                    // que falta, y tiene que verse.
+                    variant={(enlaces[cita.id] ?? '').trim() ? 'primary' : 'outline'}
                     disabled={!(enlaces[cita.id] ?? '').trim() || subiendo === cita.id}
                     onClick={() => void agregarEvidencia(cita.id)}
                   >
                     {subiendo === cita.id ? 'Guardando…' : 'Agregar evidencia'}
                   </DashButton>
                 </div>
+                {(enlaces[cita.id] ?? '').trim() && subiendo !== cita.id && (
+                  <p className={styles.sinGuardar} role="status">
+                    <Icon name="warning" size="sm" />
+                    <span>
+                      Este enlace <strong>todavía no está guardado</strong>. Pulsa «Agregar evidencia»
+                      (o Enter) para guardarlo.
+                    </span>
+                  </p>
+                )}
+                {guardadaEn === cita.id && (
+                  <p className={styles.guardada} role="status">
+                    <Icon name="check_circle" size="sm" /> Evidencia guardada.
+                  </p>
+                )}
               </li>
             ))}
           </ul>
@@ -419,7 +512,10 @@ export default function AgendaEntrevistasAlumnoPage() {
           </div>
         )}
       </section>
+      )}
 
+      {pestana === 'agenda' && (
+      <>
       <section className={styles.bloque}>
         <h2 className={styles.subtitulo}>Oportunidades que te quedan</h2>
         <ul className={styles.competencias}>
@@ -592,6 +688,8 @@ export default function AgendaEntrevistasAlumnoPage() {
         </section>
         );
       })}
+      </>
+      )}
 
       {eligiendo && (
         <Modal isOpen onClose={() => setEligiendo(null)} title={`Entrevista de ${fechaYHora(eligiendo.hueco.inicio)}`}>

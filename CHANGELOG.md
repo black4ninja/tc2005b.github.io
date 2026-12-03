@@ -25,6 +25,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 - **«Agendar entrevistas» ya no enseña los días que pasaron.** La lista de días
   empieza en hoy (o en el próximo); los anteriores quedan detrás de «Ver los días
   que ya pasaron (N)», para no tener que bajar entre días viejos.
+- **«Agendar entrevistas» en dos pestañas, y avisos de evidencia.** «Agenda»
+  (oportunidades, leyenda y días) y «Tus citas» (citas y evidencias) van en
+  pestañas separadas; al apartar un hueco se pasa sola a «Tus citas». Cada cita
+  avisa si no tiene ninguna evidencia, y si hay un enlace escrito que todavía
+  no se guardó lo dice debajo del campo, con el botón resaltado; al guardarlo
+  confirma «Evidencia guardada». La pestaña lleva un aviso con cuántas citas
+  necesitan atención, y salir de la página con un enlace sin guardar pide
+  confirmación.
 - **Las preguntas de asesoría se distinguen al asignar a un alumno.** En el
   selector de preguntas de un alumno, las que están apartadas en el banco de
   asesoría llevan la marca «Asesoría», la misma del botón de la vista por

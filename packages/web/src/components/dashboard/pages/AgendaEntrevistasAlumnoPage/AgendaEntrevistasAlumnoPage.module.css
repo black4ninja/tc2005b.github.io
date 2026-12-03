@@ -516,3 +516,91 @@
   cursor: pointer;
 }
 .verPasados:hover { color: var(--text-primary); border-color: var(--dash-primary); }
+
+/* ── Pestañas ──────────────────────────────────────────────────────── */
+.pestanas {
+  display: flex;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestanaActiva {
+  color: var(--dash-primary);
+  border-bottom-color: var(--dash-primary);
+}
+
+.cuenta {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.alerta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 7px 0 4px;
+  border-radius: 999px;
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+  font-size: 0.75rem;
+}
+
+.enlaceTexto {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--dash-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ── Avisos de evidencia ───────────────────────────────────────────── */
+.sinEvidencia,
+.sinGuardar,
+.guardada {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: var(--border-radius);
+  font-size: 0.85rem;
+}
+
+.sinEvidencia {
+  border: 1px solid var(--estado-error-border, var(--border-color));
+  background: var(--estado-error-bg);
+  color: var(--estado-error-color);
+}
+
+.sinGuardar {
+  border: 1px solid var(--estado-aviso-border, var(--border-color));
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+}
+
+.guardada {
+  border: 1px solid var(--estado-exito-border, var(--border-color));
+  background: var(--estado-exito-bg);
+  color: var(--estado-exito-color);
+}
