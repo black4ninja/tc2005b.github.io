@@ -89,6 +89,7 @@
 }
 
 .tabla thead th {
+  vertical-align: bottom;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -98,7 +99,7 @@
 }
 
 .colNombre {
-  width: 30%;
+  width: 22%;
   min-width: 180px;
   text-align: left !important;
   padding-left: 20px !important;
@@ -282,34 +283,8 @@
   color: var(--text-secondary);
 }
 
-.claves {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 4px 16px;
-  margin: 0;
-  padding: 12px 20px 16px;
-  font-size: 12px;
-}
-
-.clave {
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-}
-
-.clave dt {
-  font-weight: 700;
-  color: var(--text-primary);
-  flex: none;
-}
-
-.clave dd {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
 .calculada {
-  margin-left: 6px;
+  margin-left: 4px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--dash-bg-subtle);
@@ -335,4 +310,174 @@
   background: var(--estado-error-bg);
   color: var(--estado-error-color);
   border: 1px solid var(--estado-error-border);
+}
+
+/* Cabecera de competencia: clave chica arriba, el nombre entero en las líneas
+   que pida, y los puntos abajo. Sin mayúsculas: un nombre largo en versales
+   ocupa el doble y se lee peor. */
+.thCompetencia {
+  width: 100%;
+  gap: 3px;
+}
+
+.nombreCompetencia {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  /* Solo parte una palabra si de plano no cabe: con guiones automáticos
+     «computacionales» salía partida aunque hubiera sitio para dejarla entera. */
+  overflow-wrap: break-word;
+}
+
+.codigo {
+  font-size: 10px;
+}
+
+/* ---- Ventana de detalle de una celda ---- */
+.celda:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.celda {
+  cursor: default;
+  padding: 2px;
+}
+
+.detalle {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--dash-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  pointer-events: none;
+}
+
+.detalleCompetencia {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.detalleCodigo {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.detalleAlumno {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detalleActual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--dash-bg-subtle);
+}
+
+.detalleActual > div {
+  display: grid;
+  gap: 2px;
+}
+
+.detalleActual span:not(.valor) {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.valorGrande {
+  min-width: 48px;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+
+.detalleIntentos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.detalleFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+.detalleFila dt {
+  flex: none;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detalleFila dd {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.detalleFilaCuenta {
+  box-shadow: inset 0 0 0 1px var(--dash-primary);
+}
+
+.detalleCuenta {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dash-primary);
+  color: var(--dash-primary-contraste);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.detalleSinEvaluar {
+  color: var(--text-secondary);
+}
+
+.detallePuntos {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detallePuntos strong {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.detallePuntos strong.negativo {
+  color: var(--estado-error-color);
+}
+
+.detalleNota {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
 }

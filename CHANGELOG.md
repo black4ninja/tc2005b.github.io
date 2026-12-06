@@ -16,10 +16,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   de puntos y la vista del alumno) con un color por nivel, y debajo, en chico,
   lo que sacó en el 1.º intento. Cierra con el total de puntos por alumno y una
   fila con el promedio del grupo por competencia y cuántos van evaluados. Las
-  cabeceras llevan solo la clave de la competencia para que la tabla quepa sin
-  scroll horizontal; el nombre completo va en el tooltip y en una leyenda al
-  pie. Cada columna se ordena con un clic, y el filtro por equipo aplica
-  también aquí. La pestaña queda en la URL (`?vista=competencias`).
+  cabeceras llevan el nombre completo de la competencia, en varias líneas si
+  hace falta, para que la tabla quepa sin scroll horizontal. Al pasar el
+  cursor (o enfocar) una calificación se abre una ventana con el detalle: la
+  competencia y el alumno, el nivel que vale hoy, cómo quedó cada intento y
+  cuál cuenta, los puntos que aporta al total y, cuando aplica, por qué (la
+  sanción, o que el 2.º reemplaza al 1.º aunque saque menos). Cada columna se
+  ordena con un clic, y el filtro por equipo aplica también aquí. La pestaña
+  queda en la URL (`?vista=competencias`).
 - **«Mi agenda» marca la hora actual.** En las vistas de semana y de día, una
   línea roja cruza la rejilla a la altura de ahora, como en los calendarios:
   fuerte y con un punto en el día de hoy, tenue en los demás días, y con la hora

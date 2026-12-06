@@ -77,6 +77,11 @@ export function codigoCompetencia(nombre: string, posicion: number): string {
   return m ? m[1].replace(/\s+/g, '').toUpperCase() : `C${posicion + 1}`;
 }
 
+/** ¿Lleva clave delante? Las que no, no la enseñan: «C3» no le dice nada a nadie. */
+export function tieneCodigo(nombre: string): boolean {
+  return /^[a-z]{2,5}\s?\d{3,4}/i.test(nombre.trim());
+}
+
 /** El nombre sin la clave ni la puntuación que la separa. */
 export function nombreSinCodigo(nombre: string): string {
   const limpio = nombre.trim().replace(/^[a-z]{2,5}\s?\d{3,4}\s*[.:\-–]?\s*/i, '').trim();

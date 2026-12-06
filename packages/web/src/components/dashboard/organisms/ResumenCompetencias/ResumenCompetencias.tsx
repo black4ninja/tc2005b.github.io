@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
 import { useAuth } from '../../../../context/AuthContext';
 import { formatearPuntos } from '../../../../utils/nivelesCompetencia';
 import {
   NIVELES_RESUMEN,
   codigoCompetencia,
+  tieneCodigo,
   nivelDe,
   nombreSinCodigo,
   promedioCompetencia,
   totalAlumno,
   valorOrden,
   type CeldaResumen,
+  type CompetenciaResumen,
   type ResumenGrupo,
   type ValorNivel,
 } from '../../../../utils/resumenCompetencias';
@@ -31,27 +33,156 @@ interface Props {
 /** `nombre` | id de competencia | `total`. */
 type Orden = { col: string; desc: boolean };
 
-function etiquetaValor(v: ValorNivel): string {
-  return nivelDe(v).corto;
+interface Detalle {
+  alumno: AlumnoFila;
+  comp: CompetenciaResumen;
+  posicion: number;
+  celda: CeldaResumen | undefined;
+  /** Dónde está la celda en la pantalla, para colocar la ventana. */
+  rect: DOMRect;
 }
 
-function Celda({ celda, porIntentos }: { celda: CeldaResumen | undefined; porIntentos: boolean }) {
+function Celda({ celda, onMostrar, onOcultar }: {
+  celda: CeldaResumen | undefined;
+  onMostrar: (el: HTMLElement) => void;
+  onOcultar: () => void;
+}) {
+  // Enfocable para que el detalle también se abra con el teclado.
+  const eventos = {
+    tabIndex: 0,
+    onMouseEnter: (e: MouseEvent<HTMLElement>) => onMostrar(e.currentTarget),
+    onFocus: (e: FocusEvent<HTMLElement>) => onMostrar(e.currentTarget),
+    onMouseLeave: onOcultar,
+    onBlur: onOcultar,
+  };
   if (!celda?.actual) {
-    return <span className={styles.sinEvaluar} title="Sin evaluar">—</span>;
+    return <span className={`${styles.celda} ${styles.sinEvaluar}`} {...eventos}>—</span>;
   }
   const nivel = nivelDe(celda.actual);
-  const que = porIntentos ? `${celda.intento}.º intento` : `periodo ${celda.intento}`;
-  const antes = celda.anterior
-    ? ` · antes (${porIntentos ? '1.º intento' : 'periodo 1'}): ${nivelDe(celda.anterior).nombre}`
-    : '';
   return (
-    <span className={styles.celda} title={`${nivel.nombre} — ${que}${antes}`}>
+    <span className={styles.celda} {...eventos}>
       <span className={`${styles.valor} ${styles[nivel.clave]}`}>{nivel.corto}</span>
       {/* Lo que sacó antes, en chico: de dónde viene el valor que cuenta. */}
       {celda.anterior && (
-        <span className={styles.anterior}>1.º {etiquetaValor(celda.anterior)}</span>
+        <span className={styles.anterior}>1.º {nivelDe(celda.anterior).corto}</span>
       )}
     </span>
+  );
+}
+
+const ANCHO_DETALLE = 300;
+
+/** Para comparar dos intentos: la sanción queda por debajo del 0. */
+function rango(v: ValorNivel): number {
+  return v.penalizacion ? -1 : (v.porcentaje ?? 0);
+}
+
+/**
+ * La ventana con el detalle de una celda: de qué competencia y de quién es,
+ * cómo quedó cada intento, cuál cuenta y por qué, y cuánto aporta al total.
+ *
+ * Va en `position: fixed` y no colgada de la celda: la tabla tiene scroll
+ * horizontal en pantallas angostas, y ese contenedor la recortaría.
+ */
+function DetalleCelda({ detalle, porIntentos, conTotal }: {
+  detalle: Detalle;
+  porIntentos: boolean;
+  conTotal: boolean;
+}) {
+  const { alumno, comp, posicion, celda, rect } = detalle;
+  const unidad = porIntentos ? 'intento' : 'periodo';
+  const arriba = rect.top > 300;
+  const izquierda = Math.min(
+    Math.max(rect.left + rect.width / 2 - ANCHO_DETALLE / 2, 8),
+    window.innerWidth - ANCHO_DETALLE - 8,
+  );
+  const estilo = arriba
+    ? { left: izquierda, bottom: window.innerHeight - rect.top + 8, width: ANCHO_DETALLE }
+    : { left: izquierda, top: rect.bottom + 8, width: ANCHO_DETALLE };
+
+  const intento = celda?.intento ?? null;
+  // Lo que valió cada intento con lo que manda el servidor: si cuenta el 2.º,
+  // el 1.º es `anterior`; si cuenta el 1.º, el 2.º no se ha evaluado.
+  const primero = intento === 1 ? celda!.actual : intento === 2 ? celda!.anterior : null;
+  const segundo = intento === 2 ? celda!.actual : null;
+
+  const notas: string[] = [];
+  if (celda?.actual?.penalizacion) {
+    notas.push('La sanción resta 30 pts directos, valga lo que valga la competencia.');
+  }
+  if (intento === 2 && celda?.anterior?.penalizacion) {
+    notas.push(`Con el 2.º ${unidad} evaluado, la sanción del 1.º ya no resta.`);
+  } else if (intento === 2 && celda?.anterior
+    && rango(celda.anterior) > rango(celda.actual!)) {
+    notas.push(`El 2.º ${unidad} reemplaza al 1.º aunque saque menos.`);
+  }
+  if (intento === 1 && porIntentos) {
+    notas.push('Si presenta el 2.º intento, ese reemplazará a este.');
+  }
+
+  const fila = (n: 1 | 2, v: ValorNivel | null) => {
+    const cuenta = intento === n;
+    return (
+      <div className={`${styles.detalleFila} ${cuenta ? styles.detalleFilaCuenta : ''}`}>
+        <dt>{n}.º {unidad}</dt>
+        <dd>
+          {v ? (
+            <>
+              <span className={`${styles.muestra} ${styles[nivelDe(v).clave]}`}>{nivelDe(v).corto}</span>
+              {nivelDe(v).clave === 'penalizacion' ? 'Sanción' : nivelDe(v).nombre.replace(/\s*\(.*\)$/, '')}
+            </>
+          ) : (
+            <span className={styles.detalleSinEvaluar}>Sin evaluar</span>
+          )}
+          {cuenta && <span className={styles.detalleCuenta}>cuenta</span>}
+        </dd>
+      </div>
+    );
+  };
+
+  return (
+    <div className={styles.detalle} style={estilo} role="tooltip">
+      <div className={styles.detalleCompetencia}>
+        {tieneCodigo(comp.nombre) && <span className={styles.detalleCodigo}>{codigoCompetencia(comp.nombre, posicion)}</span>}
+        {nombreSinCodigo(comp.nombre)}
+      </div>
+      <div className={styles.detalleAlumno}>{alumno.name}</div>
+
+      {celda?.actual ? (
+        <div className={styles.detalleActual}>
+          <span className={`${styles.valor} ${styles.valorGrande} ${styles[nivelDe(celda.actual).clave]}`}>
+            {nivelDe(celda.actual).corto}
+          </span>
+          <div>
+            <strong>{nivelDe(celda.actual).nombre}</strong>
+            <span>Vale hoy: cuenta el {intento}.º {unidad}</span>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.detalleActual}>
+          <span className={`${styles.valor} ${styles.valorGrande} ${styles.muestraVacia}`}>—</span>
+          <div>
+            <strong>Sin evaluar</strong>
+            <span>Todavía no tiene ningún {unidad} evaluado.</span>
+          </div>
+        </div>
+      )}
+
+      <dl className={styles.detalleIntentos}>
+        {fila(1, primero)}
+        {fila(2, segundo)}
+      </dl>
+
+      {conTotal && (
+        <div className={styles.detallePuntos}>
+          Aporta <strong className={celda && celda.obtenidos < 0 ? styles.negativo : ''}>
+            {formatearPuntos(celda?.obtenidos ?? 0)}
+          </strong> de {formatearPuntos(Number(comp.puntos) || 0)} pts al total
+        </div>
+      )}
+
+      {notas.map((n) => <p key={n} className={styles.detalleNota}>{n}</p>)}
+    </div>
   );
 }
 
@@ -60,6 +191,19 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
   const [datos, setDatos] = useState<ResumenGrupo | null>(null);
   const [error, setError] = useState('');
   const [orden, setOrden] = useState<Orden>({ col: 'nombre', desc: false });
+  const [detalle, setDetalle] = useState<Detalle | null>(null);
+
+  // Con scroll, la ventana se quedaría flotando lejos de su celda.
+  useEffect(() => {
+    if (!detalle) return;
+    const cerrar = () => setDetalle(null);
+    window.addEventListener('scroll', cerrar, true);
+    window.addEventListener('resize', cerrar);
+    return () => {
+      window.removeEventListener('scroll', cerrar, true);
+      window.removeEventListener('resize', cerrar);
+    };
+  }, [detalle]);
 
   useEffect(() => {
     let vivo = true;
@@ -177,7 +321,7 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
             la tabla se desliza con el nombre fijo en vez de aplastarse. */}
         <table
           className={styles.tabla}
-          style={{ minWidth: 180 + competencias.length * 64 + (conTotal ? 84 : 0) }}
+          style={{ minWidth: 180 + competencias.length * 80 + (conTotal ? 84 : 0) }}
         >
           <thead>
             <tr>
@@ -188,17 +332,23 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
               </th>
               {competencias.map((c, i) => (
                 <th key={c.id} className={styles.colComp} aria-sort={ariaOrden(c.id)}>
+                  {/* El nombre entero, en las líneas que haga falta: es lo que el
+                      profesor lee, la clave sola obligaba a ir a buscarla. */}
                   <button
                     type="button"
-                    className={styles.thBoton}
+                    className={`${styles.thBoton} ${styles.thCompetencia}`}
                     onClick={() => ordenarPor(c.id)}
-                    title={`${c.nombre.trim()}${c.esCalculada ? ' (calculada)' : ''}\nClic para ordenar`}
+                    title="Ordenar por esta competencia"
                   >
-                    <span className={styles.codigo}>
-                      {codigoCompetencia(c.nombre, i)}
+                    {tieneCodigo(c.nombre) && (
+                      <span className={styles.codigo}>{codigoCompetencia(c.nombre, i)}</span>
+                    )}
+                    <span className={styles.nombreCompetencia}>{nombreSinCodigo(c.nombre)}</span>
+                    <span className={styles.puntos}>
+                      {conTotal && `${formatearPuntos(Number(c.puntos) || 0)} pts`}
+                      {c.esCalculada && <span className={styles.calculada}>calculada</span>}
                       {flecha(c.id)}
                     </span>
-                    {conTotal && <span className={styles.puntos}>{formatearPuntos(Number(c.puntos) || 0)} pts</span>}
                   </button>
                 </th>
               ))}
@@ -226,9 +376,15 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
                   <td className={styles.colNombre}>
                     <span className={styles.nombre} title={`${a.name} · ${a.matricula}`}>{a.name}</span>
                   </td>
-                  {competencias.map((c) => (
+                  {competencias.map((c, i) => (
                     <td key={c.id} className={styles.colComp}>
-                      <Celda celda={celdas?.[c.id]} porIntentos={datos.porIntentos} />
+                      <Celda
+                        celda={celdas?.[c.id]}
+                        onMostrar={(el) => setDetalle({
+                          alumno: a, comp: c, posicion: i, celda: celdas?.[c.id], rect: el.getBoundingClientRect(),
+                        })}
+                        onOcultar={() => setDetalle(null)}
+                      />
                     </td>
                   ))}
                   {conTotal && (
@@ -270,18 +426,7 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
         </table>
       </div>
 
-      {/* El nombre entero de cada clave: la cabecera solo da para el código. */}
-      <dl className={styles.claves}>
-        {competencias.map((c, i) => (
-          <div key={c.id} className={styles.clave}>
-            <dt>{codigoCompetencia(c.nombre, i)}</dt>
-            <dd>
-              {nombreSinCodigo(c.nombre)}
-              {c.esCalculada && <span className={styles.calculada}>calculada</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {detalle && <DetalleCelda detalle={detalle} porIntentos={datos.porIntentos} conTotal={conTotal} />}
     </div>
   );
 }
