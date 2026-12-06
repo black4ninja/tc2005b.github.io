@@ -5,6 +5,7 @@ import {
   crearCompetenciasAlumno,
   getCompetenciasStatus,
   getPuntosCompetenciasGrupo,
+  getResumenCompetenciasGrupo,
   getCompetenciasAlumno,
   updateCompetenciaAlumno,
   propagarCompetencias,
@@ -17,6 +18,7 @@ router.use('/admin/grupos/:grupoId/competencias-alumno', identifyUser, requireGr
 // Fixed paths BEFORE parameterized paths
 router.get('/admin/grupos/:grupoId/competencias-alumno/status', getCompetenciasStatus);
 router.get('/admin/grupos/:grupoId/competencias-alumno/puntos', getPuntosCompetenciasGrupo);
+router.get('/admin/grupos/:grupoId/competencias-alumno/resumen', getResumenCompetenciasGrupo);
 router.post('/admin/grupos/:grupoId/competencias-alumno/propagar', propagarCompetencias);
 router.post('/admin/grupos/:grupoId/competencias-alumno', crearCompetenciasAlumno);
 
