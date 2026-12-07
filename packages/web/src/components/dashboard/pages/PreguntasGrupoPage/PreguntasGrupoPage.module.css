@@ -730,29 +730,65 @@
 
 /* ── Mando de la proyección ────────────────────────────────────────────────
    La pantalla proyectada vive en otra pestaña y casi siempre en otro aparato;
-   esto es el mando. Va por encima de las dos vistas porque describe la SESIÓN,
-   no la lista que se esté mirando. */
-.mando {
+   esto es el mando. Flota en la esquina, fuera del flujo de la página: el
+   profesor califica en la tabla de debajo y el mando no debe empujarla. */
+.mandoFlotante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  /* Por encima del contenido, por debajo de la cabecera (997), del menú
+     lateral en celular (998-999) y de los modales (1000). */
+  z-index: 900;
   display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--dash-primary);
-  border-radius: var(--border-radius);
-  background: var(--dash-bg-subtle);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  /* El contenedor ocupa la columna entera de la esquina: que no se coma los
+     clics de la tabla que queda a su lado. */
+  pointer-events: none;
 }
 
-/* Con el panel estrecho —media pantalla, con la proyección al lado— el nombre
-   se partía en tres líneas para dejarle sitio a los botones. Con una base
-   mínima, la barra se parte en dos filas antes que estrujar el nombre. */
+.mandoFlotante > * { pointer-events: auto; }
+
+/* Con el mando flotando, la página deja sitio abajo para que el botón no tape
+   la última fila. */
+.pageConMando { padding-bottom: calc(var(--pagina-padding) + 72px); }
+
+.mando {
+  width: 440px;
+  max-width: calc(100vw - 48px);
+  /* Cabecera de la app arriba, el botón y su hueco abajo. */
+  max-height: calc(100dvh - 180px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--dash-primary);
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  transform-origin: bottom right;
+  animation: mandoEntra 0.16s ease-out;
+}
+
+@keyframes mandoEntra {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+.mandoCabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .mandoQuien {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 14rem;
+  flex: 1 1 auto;
 }
 
 .mandoNombre {
@@ -766,16 +802,18 @@
 }
 
 .mandoEstado {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+  white-space: nowrap;
 }
 
 /* Cifras tabulares: si no, el número baila al pasar de 1:00 a 0:59 y el ojo lo
    sigue en vez de mirar al alumno. */
 .mandoReloj {
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -806,12 +844,158 @@
 .fase_gracia .mandoReloj,
 .fase_finalizada .mandoReloj { color: var(--dash-danger); }
 
-.mandoBotones {
+/* Una fila por intención: a QUIÉN se proyecta y QUÉ pasa en la pantalla.
+   Todo en una sola fila, como antes, obligaba a partirla a lo loco en cuanto
+   el ancho no daba. */
+.mandoFila {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 6px;
 }
+
+.mandoFila .iconBtn {
+  flex: none;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.mandoSalto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mandoSalto > button {
+  width: 100%;
+  max-width: none;
+  height: 36px;
+  justify-content: space-between;
+}
+
+.mandoPrincipal {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 36px;
+}
+
+/* Lo que se lee y lo que se escribe. Scroll propio: los controles de arriba
+   no se van nunca de la ventana. */
+.mandoCuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -16px -16px;
+  padding: 0 16px 16px;
+}
+
+/* El botón flotante. Plegado es una píldora con el reloj y el nombre: se sabe
+   qué hay en pantalla sin abrir nada. Abierto, un círculo para plegar. */
+.mandoBoton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(320px, calc(100vw - 48px));
+  height: 56px;
+  padding: 0 18px 0 8px;
+  border: 1px solid var(--dash-primary);
+  border-radius: 28px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+.mandoBoton:hover { transform: translateY(-1px); }
+
+.mandoBoton:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 3px;
+}
+
+.mandoBotonAbierto {
+  justify-content: center;
+  width: 56px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.mandoBotonIcono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--dash-primary);
+  color: var(--dash-primary-contraste);
+}
+
+/* El color del círculo es la fase, para leerla de reojo. */
+.fase_corriendo .mandoBotonIcono { background: var(--estado-exito-color); }
+.fase_gracia .mandoBotonIcono,
+.fase_finalizada .mandoBotonIcono { background: var(--dash-danger); }
+
+.mandoBotonTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.mandoBotonTexto .mandoReloj { font-size: 1.05rem; }
+
+.mandoBotonNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .mandoFlotante {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .mando {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 150px);
+    padding: 12px 12px 14px;
+  }
+
+  .mandoCuerpo {
+    margin: 0 -12px -14px;
+    padding: 0 12px 14px;
+  }
+
+  /* Área táctil de 44px, como el resto de botones en celular. */
+  .mandoFila .iconBtn,
+  .mandoSalto > button,
+  .mandoPrincipal { height: 44px; }
+
+  .mandoFila .iconBtn { width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mando { animation: none; }
+  .mandoBoton { transition: none; }
+  .mandoBoton:hover { transform: none; }
+}
+
 
 /* La fila que está en pantalla ahora mismo: el profesor mira la tabla, no el
    mando, y tiene que poder situarse sin leer el nombre. */
@@ -833,12 +1017,9 @@
 /* La nota, con su fila y su caja. Antes era una línea sin borde sobre el fondo
    del mando y se leía como un texto de ayuda, no como algo donde escribir. */
 .mandoNota {
-  flex: 1 1 100%;
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding-top: var(--space-sm);
-  border-top: 1px solid var(--border-color);
   color: var(--text-muted);
 }
 
@@ -846,11 +1027,10 @@
    tope de alto y scroll propio para que una pregunta larga no empuje la tabla
    fuera de la vista mientras se entrevista. */
 .mandoPregunta {
-  flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: var(--space-sm);
+  padding-top: 10px;
   border-top: 1px solid var(--border-color);
 }
 
@@ -870,7 +1050,7 @@
 .mandoPreguntaToggle:hover { color: var(--text-primary); }
 
 .mandoPreguntaTexto {
-  max-height: 16rem;
+  max-height: 12rem;
   overflow-y: auto;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--border-radius);

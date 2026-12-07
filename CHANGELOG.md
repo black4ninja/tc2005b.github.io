@@ -160,6 +160,15 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   completa, agrupada por día.
 
 ### Changed
+- **El mando de la proyección de Preguntas ahora flota en la esquina.** Ya no
+  ocupa media pantalla entre los días y la tabla de la agenda (ni encima de
+  «Por alumno»): es un botón en la esquina inferior derecha que, plegado,
+  enseña el reloj, la fase en color y a quién hay en pantalla, y al pulsarlo
+  despliega una ventana con los mismos controles de antes, ordenados en dos
+  filas (a quién se proyecta y qué hace la pantalla), más la pregunta y la nota
+  con scroll propio. Se pliega con el botón o con Escape, recuerda si se dejó
+  plegado y se abre solo al proyectar desde una fila o con «Proyectar el día».
+  En celular ocupa el ancho de la pantalla con botones de 44 px.
 - **Las evidencias se piden con 24 horas HÁBILES de antelación**, como para
   agendar, y no con 24 horas de reloj. Para una entrevista del lunes a las
   12:15 el límite es el viernes a las 12:15: subirla el sábado o el domingo ya

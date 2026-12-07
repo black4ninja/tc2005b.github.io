@@ -16,6 +16,14 @@ interface Props {
   indice: number;
   deshabilitado: boolean;
   onElegir: (indice: number) => void;
+  /**
+   * Abrir la lista hacia abajo. Hacia arriba es lo de siempre; dentro de la
+   * ventana flotante del mando, la fila del selector queda arriba del todo y
+   * abrir hacia arriba la sacaría de la pantalla.
+   */
+  haciaAbajo?: boolean;
+  /** Clase extra para la caja: en la ventana flotante ocupa todo el ancho. */
+  className?: string;
 }
 
 /**
@@ -29,7 +37,9 @@ interface Props {
  * Se abre sobre el mando y no en un modal: el mando se usa con la clase
  * delante, y tapar la pantalla entera para elegir un nombre es demasiado gesto.
  */
-export default function SaltoProyeccion({ opciones, indice, deshabilitado, onElegir }: Props) {
+export default function SaltoProyeccion({
+  opciones, indice, deshabilitado, onElegir, haciaAbajo = false, className,
+}: Props) {
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
   const [resaltado, setResaltado] = useState(0);
@@ -78,12 +88,15 @@ export default function SaltoProyeccion({ opciones, indice, deshabilitado, onEle
       const elegido = filtrados[resaltado];
       if (elegido) elegir(elegido.i);
     } else if (e.key === 'Escape') {
+      // Que no llegue al mando: Escape ahí cierra la ventana entera, y aquí
+      // solo se quería cerrar la lista.
+      e.stopPropagation();
       setAbierto(false);
     }
   }
 
   return (
-    <div className={styles.caja} ref={caja}>
+    <div className={`${styles.caja} ${className ?? ''}`} ref={caja}>
       <button
         type="button"
         className={styles.disparador}
@@ -99,7 +112,7 @@ export default function SaltoProyeccion({ opciones, indice, deshabilitado, onEle
       </button>
 
       {abierto && (
-        <div className={styles.panel} onKeyDown={alTeclear}>
+        <div className={`${styles.panel} ${haciaAbajo ? styles.panelAbajo : ''}`} onKeyDown={alTeclear}>
           <div className={styles.buscadorFila}>
             <Icon name="search" size="sm" />
             <input
