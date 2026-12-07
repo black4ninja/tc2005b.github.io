@@ -154,17 +154,29 @@ function DetalleCelda({ detalle, porIntentos, conTotal }: {
   const fila = (n: 1 | 2, v: ValorNivel | null) => {
     const cuenta = intento === n;
     return (
+      // Cuatro columnas fijas, iguales en las dos filas: etiqueta, número,
+      // nivel y «cuenta». Así el 1.º y el 2.º quedan uno debajo del otro y se
+      // comparan de un vistazo; el hueco de «cuenta» se reserva aunque esté vacío.
       <div className={`${styles.detalleFila} ${cuenta ? styles.detalleFilaCuenta : ''}`}>
         <dt>{n}.º {unidad}</dt>
-        <dd>
-          {v ? (
-            <>
+        {v ? (
+          <>
+            <dd className={styles.detalleNumero}>
               <span className={`${styles.muestra} ${styles[nivelDe(v).clave]}`}>{nivelDe(v).corto}</span>
+            </dd>
+            <dd className={styles.detalleNivel}>
               {nivelDe(v).clave === 'penalizacion' ? 'Sanción' : nivelDe(v).nombre.replace(/\s*\(.*\)$/, '')}
-            </>
-          ) : (
-            <span className={styles.detalleSinEvaluar}>Sin evaluar</span>
-          )}
+            </dd>
+          </>
+        ) : (
+          <>
+            <dd className={styles.detalleNumero}>
+              <span className={`${styles.muestra} ${styles.muestraVacia}`}>—</span>
+            </dd>
+            <dd className={`${styles.detalleNivel} ${styles.detalleSinEvaluar}`}>Sin evaluar</dd>
+          </>
+        )}
+        <dd className={styles.detalleMarca}>
           {cuenta && <span className={styles.detalleCuenta}>cuenta</span>}
         </dd>
       </div>

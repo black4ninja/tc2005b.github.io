@@ -426,28 +426,38 @@
 }
 
 .detalleFila {
-  display: flex;
+  display: grid;
+  grid-template-columns: 74px 40px 1fr 54px;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-radius: 6px;
 }
 
 .detalleFila dt {
-  flex: none;
   white-space: nowrap;
   font-size: 12px;
   color: var(--text-secondary);
 }
 
 .detalleFila dd {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   margin: 0;
   font-size: 12px;
+  white-space: nowrap;
+}
+
+.detalleNumero {
+  display: flex;
+  justify-content: center;
+}
+
+.detalleNumero .muestra {
+  width: 100%;
+}
+
+.detalleMarca {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .detalleFilaCuenta {
