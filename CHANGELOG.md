@@ -22,8 +22,12 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   competencia y el alumno, el nivel que vale hoy, cómo quedó cada intento y
   cuál cuenta, los puntos que aporta al total y, cuando aplica, por qué (la
   sanción, o que el 2.º reemplaza al 1.º aunque saque menos). Cada columna se
-  ordena con un clic, y el filtro por equipo aplica también aquí. La pestaña
-  queda en la URL (`?vista=competencias`).
+  ordena con un clic, y el filtro por equipo aplica también aquí. Tiene un
+  buscador por nombre o matrícula (sin importar acentos ni el orden de las
+  palabras) y un menú «Columnas», como el de la lista, para ocultar
+  competencias o el total; lo oculto se recuerda por grupo en el navegador y
+  no cambia el total de cada alumno. La pestaña queda en la URL
+  (`?vista=competencias`).
 - **«Mi agenda» marca la hora actual.** En las vistas de semana y de día, una
   línea roja cruza la rejilla a la altura de ahora, como en los calendarios:
   fuerte y con un punto en el día de hoy, tenue en los demás días, y con la hora

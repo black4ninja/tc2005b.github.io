@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState, type FocusEvent, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../../../context/AuthContext';
 import { formatearPuntos } from '../../../../utils/nivelesCompetencia';
 import {
   NIVELES_RESUMEN,
   codigoCompetencia,
+  coincideBusqueda,
   tieneCodigo,
   nivelDe,
   nombreSinCodigo,
@@ -16,6 +18,35 @@ import {
   type ValorNivel,
 } from '../../../../utils/resumenCompetencias';
 import styles from './ResumenCompetencias.module.css';
+// El buscador y el menú de columnas, con el mismo aspecto que los de la lista
+// de alumnos: son el mismo control y tienen que verse igual.
+import tabla from '../AdminTable/AdminTable.module.css';
+
+/** Columnas ocultas por grupo, en este navegador (como las de la lista). */
+function claveOcultas(grupoId: string): string {
+  return `resumenCompetencias.${grupoId}.ocultas`;
+}
+
+function leerOcultas(grupoId: string): Set<string> {
+  try {
+    const raw = localStorage.getItem(claveOcultas(grupoId));
+    const lista = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(lista) ? lista.filter((x) => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function guardarOcultas(grupoId: string, ocultas: Set<string>) {
+  try {
+    localStorage.setItem(claveOcultas(grupoId), JSON.stringify([...ocultas]));
+  } catch {
+    // modo privado o sin espacio: se queda solo en esta visita
+  }
+}
+
+/** La columna del total, entre las que se pueden ocultar. */
+const COL_TOTAL = '__total__';
 
 interface AlumnoFila {
   id: string;
@@ -192,6 +223,63 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
   const [error, setError] = useState('');
   const [orden, setOrden] = useState<Orden>({ col: 'nombre', desc: false });
   const [detalle, setDetalle] = useState<Detalle | null>(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [ocultas, setOcultas] = useState<Set<string>>(() => leerOcultas(grupoId));
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
+  const botonColumnasRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { setOcultas(leerOcultas(grupoId)); }, [grupoId]);
+
+  function alternarColumna(id: string) {
+    setOcultas((prev) => {
+      const sig = new Set(prev);
+      if (sig.has(id)) sig.delete(id);
+      else sig.add(id);
+      guardarOcultas(grupoId, sig);
+      return sig;
+    });
+  }
+
+  function restablecerColumnas() {
+    const vacio = new Set<string>();
+    guardarOcultas(grupoId, vacio);
+    setOcultas(vacio);
+  }
+
+  // El menú vive en un portal: «fuera» es fuera del botón Y del menú.
+  useEffect(() => {
+    if (!menuAbierto) return;
+    function clic(e: globalThis.MouseEvent) {
+      const t = e.target as Node;
+      if (!botonColumnasRef.current?.contains(t) && !menuRef.current?.contains(t)) setMenuAbierto(false);
+    }
+    function tecla(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuAbierto(false);
+    }
+    document.addEventListener('mousedown', clic);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', clic);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [menuAbierto]);
+
+  useLayoutEffect(() => {
+    if (!menuAbierto) { setMenuPos(null); return; }
+    function colocar() {
+      const r = botonColumnasRef.current?.getBoundingClientRect();
+      if (r) setMenuPos({ top: r.bottom + 6, right: window.innerWidth - r.right });
+    }
+    colocar();
+    window.addEventListener('scroll', colocar, true);
+    window.addEventListener('resize', colocar);
+    return () => {
+      window.removeEventListener('scroll', colocar, true);
+      window.removeEventListener('resize', colocar);
+    };
+  }, [menuAbierto]);
 
   // Con scroll, la ventana se quedaría flotando lejos de su celda.
   useEffect(() => {
@@ -224,13 +312,18 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
     () => new Map((datos?.alumnos ?? []).map((a) => [a.alumnoId, a.celdas])),
     [datos],
   );
-  const competencias = datos?.competencias ?? [];
-  const maximo = competencias.reduce((s, c) => s + (Number(c.puntos) || 0), 0);
+  const todas = datos?.competencias ?? [];
+  // El máximo y el total son los del alumno, con TODAS sus competencias:
+  // ocultar una columna es para leer mejor, no cambia la calificación.
+  const maximo = todas.reduce((s, c) => s + (Number(c.puntos) || 0), 0);
   // Las materias sin puntos en el catálogo no tienen total que enseñar.
-  const conTotal = maximo > 0;
+  const hayTotal = maximo > 0;
+  const conTotal = hayTotal && !ocultas.has(COL_TOTAL);
+  const competencias = todas.filter((c) => !ocultas.has(c.id));
+  const ocultasVigentes = todas.filter((c) => ocultas.has(c.id)).length + (hayTotal && ocultas.has(COL_TOTAL) ? 1 : 0);
 
   const filas = useMemo(() => {
-    const lista = [...alumnos];
+    const lista = alumnos.filter((a) => coincideBusqueda(a, busqueda));
     const { col, desc } = orden;
     if (col === 'nombre') {
       lista.sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -252,7 +345,7 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
       if (x !== y) return desc ? y - x : x - y;
       return a.name.localeCompare(b.name, 'es');
     });
-  }, [alumnos, orden, celdasPorAlumno]);
+  }, [alumnos, orden, celdasPorAlumno, busqueda]);
 
   function ordenarPor(col: string) {
     // Una competencia se mira primero de mejor a peor; el nombre, de la A a la Z.
@@ -271,7 +364,7 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
 
   if (error) return <div className={styles.error}>{error}</div>;
   if (!datos) return <p className={styles.cargando}>Cargando competencias...</p>;
-  if (competencias.length === 0) {
+  if (todas.length === 0) {
     return (
       <div className={styles.vacio}>
         Este grupo todavía no tiene competencias en su malla. Créalas desde la pestaña
@@ -280,13 +373,78 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
     );
   }
 
+  const todosLosAlumnos = celdasPorAlumno.size;
   const totales = filas.map((a) => totalAlumno(celdasPorAlumno.get(a.id)));
   const promedioTotal = totales.length ? totales.reduce((s, t) => s + t, 0) / totales.length : 0;
 
   return (
     <div className={styles.contenedor}>
       <div className={styles.cabecera}>
-        <h2 className={styles.titulo}>Competencias del grupo</h2>
+        <div className={styles.cabeceraFila}>
+          <h2 className={styles.titulo}>Competencias del grupo</h2>
+          <div className={tabla.headerActions}>
+            <div className={tabla.searchWrap}>
+              <span className={`material-icons ${tabla.searchIcon}`}>search</span>
+              <input
+                className={tabla.searchInput}
+                type="search"
+                placeholder="Buscar alumno..."
+                aria-label="Buscar alumno por nombre o matrícula"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+              />
+            </div>
+            <div className={tabla.columnsMenuWrap}>
+              <button
+                ref={botonColumnasRef}
+                type="button"
+                className={`${tabla.columnsBtn} ${ocultasVigentes > 0 ? tabla.columnsBtnDirty : ''}`}
+                onClick={() => setMenuAbierto((v) => !v)}
+                title="Mostrar/ocultar columnas"
+                aria-expanded={menuAbierto}
+              >
+                <span className="material-icons" style={{ fontSize: 18 }}>view_column</span>
+                Columnas
+                {ocultasVigentes > 0 && <span className={tabla.columnsBadge}>{ocultasVigentes}</span>}
+              </button>
+              {menuAbierto && menuPos && createPortal(
+                <div
+                  ref={menuRef}
+                  className={tabla.columnsMenu}
+                  role="menu"
+                  style={{ position: 'fixed', top: menuPos.top, right: menuPos.right }}
+                >
+                  <div className={tabla.columnsMenuHeader}>
+                    <span>Mostrar columnas</span>
+                    {ocultasVigentes > 0 && (
+                      <button type="button" className={tabla.columnsResetBtn} onClick={restablecerColumnas}>
+                        Restablecer
+                      </button>
+                    )}
+                  </div>
+                  <div className={tabla.columnsList}>
+                    {todas.map((c, i) => (
+                      <label key={c.id} className={tabla.columnsItem}>
+                        <input type="checkbox" checked={!ocultas.has(c.id)} onChange={() => alternarColumna(c.id)} />
+                        <span>
+                          {tieneCodigo(c.nombre) && <strong>{codigoCompetencia(c.nombre, i)} </strong>}
+                          {nombreSinCodigo(c.nombre)}
+                        </span>
+                      </label>
+                    ))}
+                    {hayTotal && (
+                      <label className={tabla.columnsItem}>
+                        <input type="checkbox" checked={!ocultas.has(COL_TOTAL)} onChange={() => alternarColumna(COL_TOTAL)} />
+                        <span>Total</span>
+                      </label>
+                    )}
+                  </div>
+                </div>,
+                document.body,
+              )}
+            </div>
+          </div>
+        </div>
         <p className={styles.regla}>
           <span className="material-icons" aria-hidden>info</span>
           {datos.porIntentos ? (
@@ -365,7 +523,9 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
           <tbody>
             {filas.length === 0 && (
               <tr>
-                <td colSpan={competencias.length + 2} className={styles.vacioFila}>No hay alumnos en este filtro</td>
+                <td colSpan={competencias.length + 2} className={styles.vacioFila}>
+                  {busqueda.trim() ? `Ningún alumno coincide con «${busqueda.trim()}»` : 'No hay alumnos en este filtro'}
+                </td>
               </tr>
             )}
             {filas.map((a) => {
@@ -376,12 +536,12 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
                   <td className={styles.colNombre}>
                     <span className={styles.nombre} title={`${a.name} · ${a.matricula}`}>{a.name}</span>
                   </td>
-                  {competencias.map((c, i) => (
+                  {competencias.map((c) => (
                     <td key={c.id} className={styles.colComp}>
                       <Celda
                         celda={celdas?.[c.id]}
                         onMostrar={(el) => setDetalle({
-                          alumno: a, comp: c, posicion: i, celda: celdas?.[c.id], rect: el.getBoundingClientRect(),
+                          alumno: a, comp: c, posicion: todas.indexOf(c), celda: celdas?.[c.id], rect: el.getBoundingClientRect(),
                         })}
                         onOcultar={() => setDetalle(null)}
                       />
@@ -399,7 +559,11 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
           {filas.length > 0 && (
             <tfoot>
               <tr>
-                <th scope="row" className={styles.colNombre}>Promedio del grupo</th>
+                {/* Con búsqueda o filtro de equipo el promedio es solo de las filas que se
+                    ven: decirlo, para que no se lea como el del grupo entero. */}
+                <th scope="row" className={styles.colNombre}>
+                  {filas.length < todosLosAlumnos ? 'Promedio de los mostrados' : 'Promedio del grupo'}
+                </th>
                 {competencias.map((c) => {
                   const p = promedioCompetencia(filas.map((a) => celdasPorAlumno.get(a.id)?.[c.id]));
                   return (

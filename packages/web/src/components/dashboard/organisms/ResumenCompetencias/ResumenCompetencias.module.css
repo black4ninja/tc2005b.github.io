@@ -12,6 +12,14 @@
   gap: 8px;
 }
 
+.cabeceraFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .titulo {
   font-size: 16px;
   font-weight: 600;

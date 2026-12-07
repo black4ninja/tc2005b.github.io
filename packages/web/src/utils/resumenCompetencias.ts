@@ -125,3 +125,19 @@ export function valorOrden(c: CeldaResumen | undefined): number | null {
   if (!c?.actual) return null;
   return c.actual.penalizacion ? -1 : (c.actual.porcentaje ?? 0);
 }
+
+/** Sin acentos y en minúsculas: «garcia» encuentra a «García». */
+function normalizar(t: string): string {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/**
+ * ¿El alumno coincide con lo buscado? Por nombre o por matrícula, y cada
+ * palabra por separado: «ana ruiz» encuentra a «Acosta Ruiz, Ana Sofía».
+ */
+export function coincideBusqueda(alumno: { name: string; matricula: string }, busqueda: string): boolean {
+  const palabras = normalizar(busqueda).split(/\s+/).filter(Boolean);
+  if (palabras.length === 0) return true;
+  const texto = normalizar(`${alumno.name} ${alumno.matricula}`);
+  return palabras.every((p) => texto.includes(p));
+}

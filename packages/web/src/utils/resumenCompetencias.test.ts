@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   codigoCompetencia,
+  coincideBusqueda,
   nivelDe,
   nombreSinCodigo,
   promedioCompetencia,
@@ -70,5 +71,22 @@ describe('totalAlumno y valorOrden', () => {
     expect(valorOrden(celda(null, true))).toBe(-1);
     expect(valorOrden(celda(0))).toBe(0);
     expect(valorOrden(sinEvaluar)).toBeNull();
+  });
+});
+
+describe('coincideBusqueda', () => {
+  const a = { name: 'Acosta Ruiz, Ana Sofía', matricula: 'A01234567' };
+  it('sin búsqueda pasan todos', () => {
+    expect(coincideBusqueda(a, '  ')).toBe(true);
+  });
+  it('ignora acentos, mayúsculas y el orden de las palabras', () => {
+    expect(coincideBusqueda(a, 'SOFIA acosta')).toBe(true);
+    expect(coincideBusqueda(a, 'ana ruiz')).toBe(true);
+  });
+  it('busca también por matrícula', () => {
+    expect(coincideBusqueda(a, 'a0123')).toBe(true);
+  });
+  it('todas las palabras tienen que estar', () => {
+    expect(coincideBusqueda(a, 'ana lopez')).toBe(false);
   });
 });
