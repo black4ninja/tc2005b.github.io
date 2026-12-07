@@ -8,6 +8,15 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **«Evaluar a todo el grupo» en la malla del alumno.** Arriba de la tabla de
+  competencias hay un panel plegable para elegir una competencia, la
+  evaluación (Eval. 1 o 2), el nivel y un comentario, y asignarlos de una vez a
+  todos los alumnos activos del grupo: pensado para las competencias que se
+  evalúan en equipo. El comentario es opcional; vacío, deja la retro de cada
+  alumno como está. No ofrece la sanción «Incipiente B −30 pts» (es
+  individual) ni las competencias calculadas, recalcula las que dependen de la
+  asignada y deja cada cambio en la bitácora. Endpoint nuevo:
+  `POST /admin/grupos/:grupoId/competencias-alumno/asignar-grupo`.
 - **Pestaña «Competencias» en la lista de alumnos del grupo.** La vista de
   alumnos se divide en dos pestañas: «Alumnos», la de siempre, y
   «Competencias», un resumen de solo lectura con lo que vale hoy cada

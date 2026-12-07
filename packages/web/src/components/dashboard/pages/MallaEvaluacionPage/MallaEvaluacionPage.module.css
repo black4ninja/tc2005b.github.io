@@ -801,3 +801,117 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* ---------- Evaluar a todo el grupo ---------- */
+
+.grupal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  margin-bottom: var(--space-md, 16px);
+}
+
+.grupalSummary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-primary);
+  list-style: none;
+}
+
+.grupalSummary::-webkit-details-marker {
+  display: none;
+}
+
+.grupalSummary::after {
+  content: 'expand_more';
+  font-family: 'Material Icons';
+  font-size: 22px;
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.grupal[open] > .grupalSummary::after {
+  transform: rotate(180deg);
+}
+
+.grupalHint {
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.grupalForm {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 16px;
+  padding: 4px 18px 18px;
+}
+
+.grupalCampo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+
+.grupalCampo .evalSelect {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+}
+
+.grupalCampo em {
+  font-style: normal;
+  opacity: 0.8;
+}
+
+.grupalRetro {
+  grid-column: 1 / -1;
+}
+
+.grupalTextarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.875rem;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  resize: vertical;
+}
+
+.grupalTextarea:focus {
+  outline: none;
+  border-color: var(--color-lab);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
+
+.grupalAcciones {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .grupalForm {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .grupalCompetencia {
+    grid-column: 1 / -1;
+  }
+
+  .grupalAcciones > * {
+    flex: 1;
+  }
+}

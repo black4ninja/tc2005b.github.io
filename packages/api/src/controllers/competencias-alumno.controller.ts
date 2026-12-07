@@ -534,3 +534,121 @@ export async function updateCompetenciaAlumno(req: Request, res: Response): Prom
     res.status(500).json({ status: 'error', message: 'Error al actualizar competencia del alumno' });
   }
 }
+
+/**
+ * POST /admin/grupos/:grupoId/competencias-alumno/asignar-grupo — pone el mismo
+ * nivel (y, si viene, la misma retro) de UNA competencia a todos los alumnos
+ * activos del grupo.
+ *
+ * Es para las competencias que se evalúan en equipo: antes había que pasar
+ * alumno por alumno eligiendo el mismo nivel y pegando el mismo comentario.
+ *
+ * - Solo alumnos ACTIVOS: a uno dado de baja no se le evalúa.
+ * - Una retro vacía no borra nada: deja la que cada alumno ya tuviera. Así se
+ *   puede poner solo el nivel sin perder comentarios individuales.
+ * - Nunca la sanción «Incipiente B −30 pts»: es por conducta, individual y
+ *   con motivo propio; aplicarla a un grupo entero de un clic no tiene sentido.
+ * - Nunca una calculada: su valor sale de sus dependencias.
+ */
+export async function asignarCompetenciaAlGrupo(req: Request, res: Response): Promise<void> {
+  const { grupoId } = req.params;
+  const { competenciaId, periodo, valor, retro } = req.body ?? {};
+
+  if (periodo !== 'valorPeriodo1' && periodo !== 'valorPeriodo2') {
+    res.status(400).json({ status: 'error', message: 'Evaluación inválida' });
+    return;
+  }
+  if (typeof competenciaId !== 'string' || !competenciaId) {
+    res.status(400).json({ status: 'error', message: 'Falta la competencia' });
+    return;
+  }
+  const valorTexto = valor === undefined || valor === null ? '' : String(valor);
+  if (esPenalizacion(valorTexto)) {
+    res.status(400).json({
+      status: 'error',
+      message: '«Incipiente B −30 pts» es una sanción individual: se asigna alumno por alumno.',
+    });
+    return;
+  }
+  const NIVELES_VALIDOS = ['', '0', '15', '70', '85', '100'];
+  if (!NIVELES_VALIDOS.includes(valorTexto)) {
+    res.status(400).json({ status: 'error', message: 'Nivel inválido' });
+    return;
+  }
+  const retroTexto = typeof retro === 'string' ? retro.trim() : '';
+  const campoRetro = periodo === 'valorPeriodo1' ? 'retroPeriodo1' : 'retroPeriodo2';
+
+  try {
+    const grupoPointer = Parse.Object.extend('Grupo').createWithoutData(grupoId) as Grupo;
+    const compPointer = Parse.Object.extend('Competencia').createWithoutData(competenciaId);
+
+    const [alumnos, registros] = await Promise.all([
+      getAlumnosDeGrupo(grupoId),
+      (() => {
+        const q = new Parse.Query<CompetenciaAlumno>('CompetenciaAlumno');
+        q.equalTo('exists' as any, true as any);
+        q.equalTo('grupo' as any, grupoPointer as any);
+        q.equalTo('competencia' as any, compPointer as any);
+        q.include('competencia' as any);
+        q.limit(10000);
+        return q.find({ useMasterKey: true });
+      })(),
+    ]);
+
+    if (registros.length === 0) {
+      res.status(404).json({ status: 'error', message: 'Ningún alumno del grupo tiene esa competencia en su malla' });
+      return;
+    }
+    if (registros[0].getCompetencia()?.get('esCalculada') === true) {
+      res.status(400).json({ status: 'error', message: 'No se puede evaluar una competencia calculada directamente' });
+      return;
+    }
+
+    const activos = new Set(alumnos.map((a) => a.alumno.id));
+    const aActualizar = registros.filter((r) => activos.has(r.getAlumno()?.id ?? ''));
+
+    const antes = new Map(aActualizar.map((r) => [r.id, { valor: r.get(periodo), retro: r.get(campoRetro) }]));
+    const nuevoValor = valorTexto === '' ? undefined : Number(valorTexto);
+    for (const r of aActualizar) {
+      if (periodo === 'valorPeriodo1') r.setValorPeriodo1(nuevoValor);
+      else r.setValorPeriodo2(nuevoValor);
+      if (retroTexto) {
+        if (campoRetro === 'retroPeriodo1') r.setRetroPeriodo1(retroTexto);
+        else r.setRetroPeriodo2(retroTexto);
+      }
+    }
+    if (aActualizar.length > 0) {
+      await Parse.Object.saveAll(aActualizar, { useMasterKey: true });
+    }
+
+    // Las calculadas que dependen de esta, alumno por alumno.
+    for (const r of aActualizar) {
+      const alumnoObj = r.getAlumno();
+      if (alumnoObj) await recalcularCalculadas(competenciaId, alumnoObj, grupoPointer);
+    }
+
+    // Un cambio masivo de notas tiene que poder rastrearse.
+    const usuario = (req as any).appUser;
+    for (const r of aActualizar) {
+      registrarLog({
+        entidad: 'CompetenciaAlumno',
+        entidadId: r.id!,
+        grupoId,
+        alumnoId: r.getAlumno()?.id ?? '',
+        usuarioId: usuario?.id ?? '',
+        usuarioNombre: usuario?.getName?.() ?? '',
+        rol: 'admin',
+        accion: 'asignacion-grupal',
+        cambios: {
+          [periodo]: { antes: antes.get(r.id)?.valor ?? '', despues: valorTexto },
+          ...(retroTexto ? { [campoRetro]: { antes: antes.get(r.id)?.retro ?? '', despues: retroTexto } } : {}),
+        },
+      });
+    }
+
+    res.json({ status: 'ok', updated: aActualizar.length });
+  } catch (error: any) {
+    console.error('[asignarCompetenciaAlGrupo] Error:', error?.message ?? error);
+    res.status(500).json({ status: 'error', message: 'Error al asignar la competencia al grupo' });
+  }
+}
