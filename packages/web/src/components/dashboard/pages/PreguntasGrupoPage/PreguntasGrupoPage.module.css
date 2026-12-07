@@ -45,6 +45,10 @@
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+  /* Aire con las pestañas de arriba y con lo que viene debajo. Antes lo daba
+     el mando, que iba justo después; desde que flota, la barra quedaba pegada
+     a las pestañas y a la cabecera del día. */
+  margin: var(--space-md) 0;
   padding: var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
@@ -1343,7 +1347,7 @@
   align-items: center;
   gap: var(--space-md);
   flex-wrap: wrap;
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
@@ -1628,7 +1632,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  margin: 0 0 var(--space-md);
   padding: 8px 12px;
   border: 1px solid var(--estado-exito-border);
   border-radius: var(--border-radius);
