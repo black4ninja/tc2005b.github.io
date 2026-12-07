@@ -231,6 +231,11 @@ export default function AdminTable<T>({
     setColumnVisibility({});
   }
 
+  /** Oculta todas las que se pueden ocultar, para luego escoger unas pocas. */
+  function hideAllColumns() {
+    setColumnVisibility(Object.fromEntries(toggleableColumns.map((c) => [c.id, false])));
+  }
+
   function getHeaderLabel(col: (typeof toggleableColumns)[number]): string {
     const header = col.columnDef.header;
     if (typeof header === 'string' && header.trim() !== '') return header;
@@ -280,15 +285,25 @@ export default function AdminTable<T>({
                 >
                   <div className={styles.columnsMenuHeader}>
                     <span>Mostrar columnas</span>
-                    {hiddenCount > 0 && (
+                    {/* «Todas» es el restablecer de antes: por defecto se ven todas. */}
+                    <span className={styles.columnsBulk}>
                       <button
                         type="button"
                         className={styles.columnsResetBtn}
                         onClick={resetVisibility}
+                        disabled={hiddenCount === 0}
                       >
-                        Restablecer
+                        Todas
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className={styles.columnsResetBtn}
+                        onClick={hideAllColumns}
+                        disabled={hiddenCount === toggleableColumns.length}
+                      >
+                        Ninguna
+                      </button>
+                    </span>
                   </div>
                   <div className={styles.columnsList}>
                     {toggleableColumns.map((col) => (

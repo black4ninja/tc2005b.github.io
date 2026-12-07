@@ -242,6 +242,15 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
     });
   }
 
+  /** Todas las que se pueden ocultar: las competencias y, si hay, el total. */
+  function ocultarTodas() {
+    const ids = (datos?.competencias ?? []).map((c) => c.id);
+    const total = (datos?.competencias ?? []).some((c) => Number(c.puntos) > 0);
+    const sig = new Set(total ? [...ids, COL_TOTAL] : ids);
+    guardarOcultas(grupoId, sig);
+    setOcultas(sig);
+  }
+
   function restablecerColumnas() {
     const vacio = new Set<string>();
     guardarOcultas(grupoId, vacio);
@@ -416,11 +425,24 @@ export default function ResumenCompetencias({ grupoId, alumnos }: Props) {
                 >
                   <div className={tabla.columnsMenuHeader}>
                     <span>Mostrar columnas</span>
-                    {ocultasVigentes > 0 && (
-                      <button type="button" className={tabla.columnsResetBtn} onClick={restablecerColumnas}>
-                        Restablecer
+                    <span className={tabla.columnsBulk}>
+                      <button
+                        type="button"
+                        className={tabla.columnsResetBtn}
+                        onClick={restablecerColumnas}
+                        disabled={ocultasVigentes === 0}
+                      >
+                        Todas
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        className={tabla.columnsResetBtn}
+                        onClick={ocultarTodas}
+                        disabled={ocultasVigentes === todas.length + (hayTotal ? 1 : 0)}
+                      >
+                        Ninguna
+                      </button>
+                    </span>
                   </div>
                   <div className={tabla.columnsList}>
                     {todas.map((c, i) => (

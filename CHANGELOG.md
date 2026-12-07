@@ -28,6 +28,10 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   competencias o el total; lo oculto se recuerda por grupo en el navegador y
   no cambia el total de cada alumno. La pestaña queda en la URL
   (`?vista=competencias`).
+- **«Todas» y «Ninguna» en el menú «Columnas».** En la lista de alumnos y en el
+  resumen de competencias, el menú para mostrar u ocultar columnas tiene dos
+  atajos para marcarlas o desmarcarlas todas de golpe y luego escoger solo las
+  que interesan. «Todas» sustituye a «Restablecer», que hacía lo mismo.
 - **«Mi agenda» marca la hora actual.** En las vistas de semana y de día, una
   línea roja cruza la rejilla a la altura de ahora, como en los calendarios:
   fuerte y con un punto en el día de hoy, tenue en los demás días, y con la hora
