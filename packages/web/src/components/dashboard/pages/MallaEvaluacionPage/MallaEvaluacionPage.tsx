@@ -11,9 +11,9 @@ import type { ActividadTipo } from '@/types/calendario';
 import { exportMallaAlumnoXlsx } from '../../../../utils/mallaExport';
 import { calcCalificacion, esPenalizacion, type PeriodoConfig } from '@tc2005b/evaluacion';
 import {
-  etiquetaNivel, opcionesEvaluacion, PENALIZACION_LABEL,
+  etiquetaNivel, opcionesEvaluacion, EVALUACION_OPTIONS, PENALIZACION_LABEL,
 } from '../../../../utils/nivelesCompetencia';
-import { pedirTexto } from '../../../../utils/dialogos';
+import { pedirTexto, confirmar, escapar } from '../../../../utils/dialogos';
 import styles from './MallaEvaluacionPage.module.css';
 import { TIPO_CHIP } from '@/data/tiposActividad';
 
@@ -270,6 +270,18 @@ export default function MallaEvaluacionPage() {
 
   // Export XLSX state
   const [exporting, setExporting] = useState(false);
+
+  /*
+   * Evaluar a todo el grupo de una vez. Vive en la página, no en la tabla: al
+   * pasar de un alumno a otro se conserva lo elegido.
+   */
+  const [grupal, setGrupal] = useState({
+    competenciaId: '',
+    periodo: 'valorPeriodo1' as CampoValor,
+    valor: '',
+    retro: '',
+  });
+  const [asignandoGrupal, setAsignandoGrupal] = useState(false);
 
   const authHeaders: Record<string, string> = {
     'x-session-token': sessionToken ?? '',
@@ -617,6 +629,66 @@ export default function MallaEvaluacionPage() {
       }
     } finally {
       setGuardando((n) => n - 1);
+    }
+  }
+
+  /* ---------- Asignar una competencia a todo el grupo (admin only) ---------- */
+
+  /** Las que se pueden evaluar a mano: una calculada sale de sus dependencias. */
+  const competenciasEvaluables = competenciasAlumno.filter((c) => !c.esCalculada);
+
+  async function handleAsignarGrupal() {
+    const comp = competenciasEvaluables.find((c) => c.competenciaId === grupal.competenciaId);
+    if (!comp) return;
+    const evaluacion = grupal.periodo === 'valorPeriodo1' ? 'Eval. 1' : 'Eval. 2';
+    const nivel = etiquetaNivel(grupal.valor) || 'Sin evaluar';
+    const retro = grupal.retro.trim();
+    const alumnosTexto = companeros.length > 0 ? `los <b>${companeros.length} alumnos</b>` : '<b>todos los alumnos</b>';
+
+    const ok = await confirmar({
+      titulo: 'Asignar a todo el grupo',
+      html:
+        `<p><b>${escapar(comp.competencia)}</b> · ${evaluacion}</p>` +
+        `<p>Nivel <b>${escapar(nivel)}</b> para ${alumnosTexto} activos del grupo. ` +
+        'Se sobrescribe lo que cada uno tuviera en esa evaluación.</p>' +
+        (retro
+          ? '<p>La retroalimentación también se reemplaza por la que escribiste.</p>'
+          : '<p>Sin comentario: la retroalimentación de cada alumno se queda como está.</p>'),
+      confirmar: 'Asignar a todos',
+    });
+    if (!ok) return;
+
+    setAsignandoGrupal(true);
+    setError('');
+    try {
+      const res = await fetch(`${API_BASE}/admin/grupos/${grupoId}/competencias-alumno/asignar-grupo`, {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          competenciaId: grupal.competenciaId,
+          periodo: grupal.periodo,
+          valor: grupal.valor,
+          retro,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message || 'Error al asignar al grupo');
+
+      // El alumno en pantalla ya quedó igual que los demás: se pinta sin recargar.
+      const campoRetro = grupal.periodo === 'valorPeriodo1' ? 'retroPeriodo1' : 'retroPeriodo2';
+      setCompetenciasAlumno((prev) =>
+        recalcularCalculadas(prev.map((c) => (
+          c.competenciaId === grupal.competenciaId
+            ? { ...c, [grupal.periodo]: grupal.valor, ...(retro ? { [campoRetro]: retro } : {}) }
+            : c
+        ))),
+      );
+      avisar(`Asignado a ${json.updated ?? 'todos los'} alumnos: ${comp.competencia}`);
+    } catch (err: any) {
+      setError(err.message);
+      avisar('No se asignó al grupo');
+    } finally {
+      setAsignandoGrupal(false);
     }
   }
 
@@ -1709,6 +1781,76 @@ export default function MallaEvaluacionPage() {
           loadingCompetencias ? (
             <p>Cargando competencias...</p>
           ) : (
+            <>
+            {competenciasEvaluables.length > 0 && (
+              <details className={styles.grupal}>
+                <summary className={styles.grupalSummary}>
+                  <span className="material-icons" style={{ fontSize: 20 }}>groups</span>
+                  Evaluar a todo el grupo
+                  <span className={styles.grupalHint}>para competencias que se evalúan en equipo</span>
+                </summary>
+                <div className={styles.grupalForm}>
+                  <label className={`${styles.grupalCampo} ${styles.grupalCompetencia}`}>
+                    <span>Competencia</span>
+                    <select
+                      className={styles.evalSelect}
+                      value={grupal.competenciaId}
+                      onChange={(e) => setGrupal((g) => ({ ...g, competenciaId: e.target.value }))}
+                    >
+                      <option value="">Elige una competencia…</option>
+                      {competenciasEvaluables.map((c) => (
+                        <option key={c.competenciaId} value={c.competenciaId}>{c.competencia}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.grupalCampo}>
+                    <span>Evaluación</span>
+                    <select
+                      className={styles.evalSelect}
+                      value={grupal.periodo}
+                      onChange={(e) => setGrupal((g) => ({ ...g, periodo: e.target.value as CampoValor }))}
+                    >
+                      <option value="valorPeriodo1">Eval. 1</option>
+                      <option value="valorPeriodo2">Eval. 2</option>
+                    </select>
+                  </label>
+                  <label className={styles.grupalCampo}>
+                    <span>Nivel</span>
+                    {/* Sin la sanción: es individual y con motivo propio. */}
+                    <select
+                      className={styles.evalSelect}
+                      value={grupal.valor}
+                      onChange={(e) => setGrupal((g) => ({ ...g, valor: e.target.value }))}
+                    >
+                      {EVALUACION_OPTIONS.map((opt) => (
+                        <option key={opt.label} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={`${styles.grupalCampo} ${styles.grupalRetro}`}>
+                    <span>Comentario <em>(opcional: vacío deja el de cada alumno)</em></span>
+                    <textarea
+                      className={styles.grupalTextarea}
+                      rows={3}
+                      value={grupal.retro}
+                      onChange={(e) => setGrupal((g) => ({ ...g, retro: e.target.value }))}
+                      placeholder="Retroalimentación para todo el equipo…"
+                    />
+                  </label>
+                  <div className={styles.grupalAcciones}>
+                    <DashButton
+                      onClick={handleAsignarGrupal}
+                      disabled={!grupal.competenciaId || asignandoGrupal}
+                    >
+                      <span className="material-icons" style={{ fontSize: 18 }}>group_add</span>
+                      {asignandoGrupal
+                        ? 'Asignando…'
+                        : companeros.length > 0 ? `Asignar a los ${companeros.length} alumnos` : 'Asignar a todos'}
+                    </DashButton>
+                  </div>
+                </div>
+              </details>
+            )}
             <AdminTable
               title={`Competencias del Alumno${alumnoInfo ? ` — ${alumnoInfo.name}` : ''}`}
               columns={adminCompColumns}
@@ -1718,6 +1860,7 @@ export default function MallaEvaluacionPage() {
               pagination={false}
               actions={getCompActions}
             />
+            </>
           )
         )}
         {/* Competencias tab — alumno viewing own */}

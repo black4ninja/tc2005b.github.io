@@ -9,6 +9,7 @@ import {
   getCompetenciasAlumno,
   updateCompetenciaAlumno,
   propagarCompetencias,
+  asignarCompetenciaAlGrupo,
 } from '../controllers/competencias-alumno.controller.js';
 
 const router = Router();
@@ -20,6 +21,7 @@ router.get('/admin/grupos/:grupoId/competencias-alumno/status', getCompetenciasS
 router.get('/admin/grupos/:grupoId/competencias-alumno/puntos', getPuntosCompetenciasGrupo);
 router.get('/admin/grupos/:grupoId/competencias-alumno/resumen', getResumenCompetenciasGrupo);
 router.post('/admin/grupos/:grupoId/competencias-alumno/propagar', propagarCompetencias);
+router.post('/admin/grupos/:grupoId/competencias-alumno/asignar-grupo', asignarCompetenciaAlGrupo);
 router.post('/admin/grupos/:grupoId/competencias-alumno', crearCompetenciasAlumno);
 
 // Competencias del alumno
