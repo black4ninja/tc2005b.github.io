@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { confirmar, avisar, escapar } from '../../../../utils/dialogos';
-import { useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useAuth } from '../../../../context/AuthContext';
 import AdminTable from '../../organisms/AdminTable/AdminTable';
@@ -9,6 +9,7 @@ import AlumnoForm from '../../organisms/AlumnoForm/AlumnoForm';
 import AlumnoPicker, { type AlumnoEncontrado } from '../../organisms/AlumnoPicker/AlumnoPicker';
 import CSVImportModal from '../../organisms/CSVImportModal/CSVImportModal';
 import CompetenciasQuickModal from '../../organisms/CompetenciasQuickModal/CompetenciasQuickModal';
+import ResumenCompetencias from '../../organisms/ResumenCompetencias/ResumenCompetencias';
 import { formatearPuntos } from '../../../../utils/nivelesCompetencia';
 import ProfileInfoCell from '../../atoms/ProfileInfoCell/ProfileInfoCell';
 import NombreGrupo, { type CategoriaRef } from '../../atoms/NombreGrupo/NombreGrupo';
@@ -91,6 +92,19 @@ export default function GrupoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { sessionToken } = useAuth();
+  // La pestaña va en la URL para que recargar o volver de una malla deje al
+  // profesor donde estaba, y para poder compartir el enlace directo.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const vista: 'alumnos' | 'competencias' =
+    searchParams.get('vista') === 'competencias' ? 'competencias' : 'alumnos';
+  function cambiarVista(v: 'alumnos' | 'competencias') {
+    setSearchParams((prev) => {
+      const sig = new URLSearchParams(prev);
+      if (v === 'alumnos') sig.delete('vista');
+      else sig.set('vista', v);
+      return sig;
+    }, { replace: true });
+  }
 
   const [grupo, setGrupo] = useState<GrupoInfo | null>(null);
   const [alumnos, setAlumnos] = useState<AlumnoData[]>([]);
@@ -870,6 +884,32 @@ export default function GrupoDetailPage() {
         </div>
       )}
 
+      <div className={styles.pestanas} role="tablist" aria-label="Vista del grupo">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vista === 'alumnos'}
+          className={`${styles.pestana} ${vista === 'alumnos' ? styles.pestanaActiva : ''}`}
+          onClick={() => cambiarVista('alumnos')}
+        >
+          <span className="material-icons" style={{ fontSize: 18 }}>group</span>
+          Alumnos
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={vista === 'competencias'}
+          className={`${styles.pestana} ${vista === 'competencias' ? styles.pestanaActiva : ''}`}
+          onClick={() => cambiarVista('competencias')}
+        >
+          <span className="material-icons" style={{ fontSize: 18 }}>emoji_events</span>
+          Competencias
+        </button>
+      </div>
+
+      {/* Las acciones de la lista solo con la lista: en el resumen, que es de
+          solo lectura, «Importar CSV» o «Propagar» confundirían. */}
+      {vista === 'alumnos' && (
       <div className={styles.toolbar}>
         <DashButton variant="outline" onClick={handleDownloadTemplate}>
           <span className="material-icons" style={{ fontSize: 18 }}>download</span>
@@ -916,6 +956,7 @@ export default function GrupoDetailPage() {
           {exportingMallas ? `Exportando ${exportProgress}...` : 'Exportar Mallas (XLSX)'}
         </DashButton>
       </div>
+      )}
 
       {loading ? (
         <p>Cargando...</p>
@@ -966,6 +1007,9 @@ export default function GrupoDetailPage() {
               )}
             </div>
           )}
+          {vista === 'competencias' && id ? (
+            <ResumenCompetencias grupoId={id} alumnos={filteredAlumnos} />
+          ) : (
           <AdminTable
             title="Alumnos del grupo"
             columns={columns}
@@ -982,6 +1026,7 @@ export default function GrupoDetailPage() {
             getRowClassName={(a) => (a.active ? undefined : styles.rowInactive)}
             tableId="grupo-alumnos"
           />
+          )}
         </>
       )}
 

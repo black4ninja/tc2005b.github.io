@@ -309,6 +309,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   padding: 4px 8px 8px;
   border-bottom: 1px solid var(--border-color);
   margin-bottom: 4px;
@@ -332,7 +333,18 @@
   border-radius: 4px;
 }
 
-.columnsResetBtn:hover {
+.columnsBulk {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.columnsResetBtn:disabled {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  cursor: default;
+}
+
+.columnsResetBtn:hover:not(:disabled) {
   background: var(--bg-page);
 }
 

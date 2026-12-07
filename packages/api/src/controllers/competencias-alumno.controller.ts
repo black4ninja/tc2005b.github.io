@@ -6,7 +6,8 @@ import { AppUser } from '../models/AppUser.js';
 import { Grupo } from '../models/Grupo.js';
 import { getAlumnosDeGrupo, findGrupoAlumnoLink } from '../services/grupo-alumno.service.js';
 import { scopeGrupo } from '../services/grupo-admin.service.js';
-import { competenciasDeGrupo } from '../services/grupo-colecciones.service.js';
+import { competenciasDeGrupo, moduloActivoEnGrupo } from '../services/grupo-colecciones.service.js';
+import { celdaResumen } from '../services/competencias-resumen.js';
 import { esPenalizacion, PENALIZACION_VALOR, sumarPuntosCompetencias } from '@tc2005b/evaluacion';
 import { registrarLog } from '../models/AuditLog.js';
 
@@ -169,6 +170,63 @@ export async function getPuntosCompetenciasGrupo(req: Request, res: Response): P
     });
   } catch (error) {
     res.status(500).json({ status: 'error', message: 'Error al calcular los puntos de competencias' });
+  }
+}
+
+/**
+ * GET /admin/grupos/:grupoId/competencias-alumno/resumen — la matriz de solo
+ * lectura alumno × competencia, con lo que vale HOY cada una.
+ *
+ * Una sola consulta para todo el grupo, como la de puntos. No manda la retro
+ * ni las evidencias: la pestaña solo necesita el nivel, y la retro de 30
+ * alumnos por 9 competencias pesaría sin que nadie la lea aquí.
+ */
+export async function getResumenCompetenciasGrupo(req: Request, res: Response): Promise<void> {
+  const { grupoId } = req.params;
+
+  try {
+    const grupoPointer = Parse.Object.extend('Grupo').createWithoutData(grupoId) as Grupo;
+    const query = new Parse.Query<CompetenciaAlumno>('CompetenciaAlumno');
+    query.equalTo('exists' as any, true as any);
+    query.equalTo('grupo' as any, grupoPointer as any);
+    query.include('competencia' as any);
+    query.limit(10000);
+    const [registros, porIntentos] = await Promise.all([
+      query.find({ useMasterKey: true }),
+      moduloActivoEnGrupo(grupoId, 'preguntas'),
+    ]);
+
+    // Las columnas: las competencias que de verdad tiene la malla del grupo, en
+    // el orden del catálogo (el mismo que ve el alumno).
+    const competencias = new Map<string, Record<string, unknown>>();
+    for (const r of ordenarComoElCatalogo(registros)) {
+      const comp = r.getCompetencia() as Competencia | undefined;
+      if (!comp?.id || competencias.has(comp.id)) continue;
+      competencias.set(comp.id, {
+        id: comp.id,
+        nombre: comp.getCompetencia(),
+        puntos: comp.getPuntos(),
+        esCalculada: comp.getEsCalculada(),
+      });
+    }
+
+    const alumnos = new Map<string, Record<string, unknown>>();
+    for (const r of registros) {
+      const alumnoId = r.getAlumno()?.id;
+      const compId = r.getCompetencia()?.id;
+      if (!alumnoId || !compId) continue;
+      if (!alumnos.has(alumnoId)) alumnos.set(alumnoId, {});
+      alumnos.get(alumnoId)![compId] = celdaResumen(r.toSafeJSON());
+    }
+
+    res.json({
+      status: 'ok',
+      porIntentos,
+      competencias: [...competencias.values()],
+      alumnos: [...alumnos].map(([alumnoId, celdas]) => ({ alumnoId, celdas })),
+    });
+  } catch (error) {
+    res.status(500).json({ status: 'error', message: 'Error al obtener el resumen de competencias' });
   }
 }
 

@@ -1,0 +1,501 @@
+.contenedor {
+  background: var(--sidebar-bg);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+
+.cabecera {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--border-color);
+  display: grid;
+  gap: 8px;
+}
+
+.cabeceraFila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.titulo {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.regla {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.regla :global(.material-icons) {
+  font-size: 16px;
+  margin-top: 1px;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.muestra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.muestraVacia {
+  color: var(--text-secondary);
+  border: 1px dashed var(--border-color);
+}
+
+/* La tabla cabe a lo ancho en escritorio: columnas de ancho fijo y estrechas,
+   y el nombre del alumno es lo que cede. Solo en pantallas angostas aparece el
+   scroll, con el nombre fijo a la izquierda para no perder de quién es la fila. */
+.tablaWrap {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.tabla th,
+.tabla td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.tabla thead th {
+  vertical-align: bottom;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding: 8px 4px;
+}
+
+.colNombre {
+  width: 22%;
+  min-width: 180px;
+  text-align: left !important;
+  padding-left: 20px !important;
+  position: sticky;
+  left: 0;
+  background: var(--sidebar-bg);
+  z-index: 1;
+}
+
+.colComp {
+  width: auto;
+  min-width: 64px;
+}
+
+.colTotal {
+  width: 84px;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-left: 1px solid var(--border-color);
+}
+
+.thBoton {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.colNombre .thBoton {
+  flex-direction: row;
+  align-items: center;
+  padding-left: 0;
+}
+
+.thBoton:hover {
+  color: var(--text-primary);
+}
+
+.thBoton:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 1px;
+}
+
+.codigo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.puntos {
+  font-size: 10px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.8;
+}
+
+.flechaOrden {
+  font-size: 13px !important;
+}
+
+.nombre {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.inactivo td {
+  opacity: 0.5;
+}
+
+.tabla tbody tr:hover td {
+  background: var(--dash-bg-subtle);
+}
+
+.celda {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.1;
+}
+
+.valor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.anterior {
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sinEvaluar {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+
+/* Escala de niveles. Con los tokens de estado para que cambie con el tema; el
+   Destacado se distingue del Sólido por ir relleno del todo. */
+.destacado {
+  background: var(--estado-exito-color);
+  color: var(--dash-surface);
+}
+
+.solido {
+  background: var(--estado-exito-bg);
+  color: var(--estado-exito-color);
+  box-shadow: inset 0 0 0 1px var(--estado-exito-border);
+}
+
+.basico {
+  background: var(--estado-info-bg);
+  color: var(--estado-info-color);
+  box-shadow: inset 0 0 0 1px var(--estado-info-border);
+}
+
+.incipienteA {
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+  box-shadow: inset 0 0 0 1px var(--estado-aviso-border);
+}
+
+.incipienteB {
+  background: var(--estado-error-bg);
+  color: var(--estado-error-color);
+  box-shadow: inset 0 0 0 1px var(--estado-error-border);
+}
+
+.penalizacion {
+  background: var(--estado-error-color);
+  color: var(--dash-surface);
+}
+
+.negativo {
+  color: var(--estado-error-color);
+}
+
+.tabla tfoot th,
+.tabla tfoot td {
+  border-bottom: none;
+  border-top: 2px solid var(--border-color);
+  background: var(--dash-bg-subtle);
+  font-size: 12px;
+}
+
+.tabla tfoot th {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.promedio {
+  display: block;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.evaluados {
+  display: block;
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.calculada {
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  font-size: 10px;
+}
+
+.cargando,
+.vacio,
+.vacioFila {
+  padding: 24px 20px;
+  color: var(--text-secondary);
+}
+
+.vacio {
+  background: var(--sidebar-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.error {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--estado-error-bg);
+  color: var(--estado-error-color);
+  border: 1px solid var(--estado-error-border);
+}
+
+/* Cabecera de competencia: clave chica arriba, el nombre entero en las líneas
+   que pida, y los puntos abajo. Sin mayúsculas: un nombre largo en versales
+   ocupa el doble y se lee peor. */
+.thCompetencia {
+  width: 100%;
+  gap: 3px;
+}
+
+.nombreCompetencia {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  /* Solo parte una palabra si de plano no cabe: con guiones automáticos
+     «computacionales» salía partida aunque hubiera sitio para dejarla entera. */
+  overflow-wrap: break-word;
+}
+
+.codigo {
+  font-size: 10px;
+}
+
+/* ---- Ventana de detalle de una celda ---- */
+.celda:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.celda {
+  cursor: default;
+  padding: 2px;
+}
+
+.detalle {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--dash-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  font-size: 13px;
+  color: var(--text-primary);
+  text-align: left;
+  pointer-events: none;
+}
+
+.detalleCompetencia {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.detalleCodigo {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.detalleAlumno {
+  margin-top: -6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detalleActual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--dash-bg-subtle);
+}
+
+.detalleActual > div {
+  display: grid;
+  gap: 2px;
+}
+
+.detalleActual span:not(.valor) {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.valorGrande {
+  min-width: 48px;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+
+.detalleIntentos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.detalleFila {
+  display: grid;
+  grid-template-columns: 74px 40px 1fr 54px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+}
+
+.detalleFila dt {
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detalleFila dd {
+  margin: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.detalleNumero {
+  display: flex;
+  justify-content: center;
+}
+
+.detalleNumero .muestra {
+  width: 100%;
+}
+
+.detalleMarca {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.detalleFilaCuenta {
+  box-shadow: inset 0 0 0 1px var(--dash-primary);
+}
+
+.detalleCuenta {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--dash-primary);
+  color: var(--dash-primary-contraste);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.detalleSinEvaluar {
+  color: var(--text-secondary);
+}
+
+.detallePuntos {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.detallePuntos strong {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.detallePuntos strong.negativo {
+  color: var(--estado-error-color);
+}
+
+.detalleNota {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}

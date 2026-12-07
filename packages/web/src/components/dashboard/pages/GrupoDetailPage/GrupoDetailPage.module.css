@@ -331,3 +331,36 @@
 .puntosNegativos {
   color: var(--estado-error-color);
 }
+
+/* Pestañas Alumnos / Competencias: el mismo trazo que las de la agenda. */
+.pestanas {
+  display: flex;
+  gap: var(--space-xs, 4px);
+  /* Sin margen propio: la separación la pone el `gap` de la página. */
+  margin: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pestana:hover {
+  color: var(--text-primary);
+}
+
+.pestanaActiva {
+  color: var(--dash-primary);
+  border-bottom-color: var(--dash-primary);
+}

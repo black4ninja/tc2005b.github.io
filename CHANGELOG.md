@@ -8,6 +8,30 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Pestaña «Competencias» en la lista de alumnos del grupo.** La vista de
+  alumnos se divide en dos pestañas: «Alumnos», la de siempre, y
+  «Competencias», un resumen de solo lectura con lo que vale hoy cada
+  competencia de cada alumno. Cada celda enseña el nivel que cuenta (el 2.º
+  intento si ya se evaluó, si no el 1.º, con el mismo criterio que la columna
+  de puntos y la vista del alumno) con un color por nivel, y debajo, en chico,
+  lo que sacó en el 1.º intento. Cierra con el total de puntos por alumno y una
+  fila con el promedio del grupo por competencia y cuántos van evaluados. Las
+  cabeceras llevan el nombre completo de la competencia, en varias líneas si
+  hace falta, para que la tabla quepa sin scroll horizontal. Al pasar el
+  cursor (o enfocar) una calificación se abre una ventana con el detalle: la
+  competencia y el alumno, el nivel que vale hoy, cómo quedó cada intento y
+  cuál cuenta, los puntos que aporta al total y, cuando aplica, por qué (la
+  sanción, o que el 2.º reemplaza al 1.º aunque saque menos). Cada columna se
+  ordena con un clic, y el filtro por equipo aplica también aquí. Tiene un
+  buscador por nombre o matrícula (sin importar acentos ni el orden de las
+  palabras) y un menú «Columnas», como el de la lista, para ocultar
+  competencias o el total; lo oculto se recuerda por grupo en el navegador y
+  no cambia el total de cada alumno. La pestaña queda en la URL
+  (`?vista=competencias`).
+- **«Todas» y «Ninguna» en el menú «Columnas».** En la lista de alumnos y en el
+  resumen de competencias, el menú para mostrar u ocultar columnas tiene dos
+  atajos para marcarlas o desmarcarlas todas de golpe y luego escoger solo las
+  que interesan. «Todas» sustituye a «Restablecer», que hacía lo mismo.
 - **«Mi agenda» marca la hora actual.** En las vistas de semana y de día, una
   línea roja cruza la rejilla a la altura de ahora, como en los calendarios:
   fuerte y con un punto en el día de hoy, tenue en los demás días, y con la hora
