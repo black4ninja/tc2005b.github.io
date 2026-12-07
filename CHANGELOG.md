@@ -169,6 +169,11 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   con scroll propio. Se pliega con el botón o con Escape, recuerda si se dejó
   plegado y se abre solo al proyectar desde una fila o con «Proyectar el día».
   En celular ocupa el ancho de la pantalla con botones de 44 px.
+- **La tabla del día en Preguntas junta competencia y pregunta, y enseña la
+  pregunta entera.** La competencia va como etiqueta encima del enunciado, que
+  ya no se corta. Hora, alumno y acciones quedan fijos a los lados y, si la
+  pantalla no da, solo se desplaza la pregunta. En celular se quedan fijos la
+  hora y el alumno, y las acciones se desplazan con la pregunta.
 - **Las evidencias se piden con 24 horas HÁBILES de antelación**, como para
   agendar, y no con 24 horas de reloj. Para una entrevista del lunes a las
   12:15 el límite es el viernes a las 12:15: subirla el sábado o el domingo ya

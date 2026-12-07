@@ -2147,18 +2147,21 @@ export default function PreguntasGrupoPage() {
                 className={`${styles.cuerpoAgenda} ${arrastrando ? styles.cuerpoEnArrastre : ''}`}
                 ref={cuerpoAgenda}
               >
-              <table className={styles.tabla}>
+              <table className={`${styles.tabla} ${styles.tablaAgenda}`}>
                 <thead>
-                  {/* Anchos fijos: con un día lleno, dejar que la tabla
-                      reparta sola parte los nombres en cuatro líneas para
-                      hacerle sitio al chip de competencia, que es lo que menos
-                      falta hace leer entero. */}
+                  {/* Hora, alumno y acciones se quedan fijos y lo único que se
+                      desplaza de lado, si no cabe, es la pregunta: es lo que se
+                      lee, y lo demás es para situarse y actuar. Competencia y
+                      pregunta van juntas porque la competencia es la etiqueta
+                      de la pregunta; separadas, la competencia se comía un
+                      cuarto del ancho y el enunciado se cortaba a media frase. */}
                   <tr>
-                    <th className={styles.colCorta}>Hora</th>
-                    <th className={styles.colAlumno}>Alumno</th>
-                    <th className={styles.colCompetencia}>Competencia</th>
-                    <th>Pregunta que le toca</th>
-                    <th className={styles.colAcciones} />
+                    <th className={`${styles.agHora} ${styles.fija}`}>Hora</th>
+                    <th className={`${styles.agAlumno} ${styles.fija}`}>Alumno</th>
+                    <th className={styles.agPregunta}>Competencia y pregunta</th>
+                    <th className={`${styles.agAcciones} ${styles.fija}`}>
+                      <span className={styles.srOnly}>Acciones</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2188,7 +2191,7 @@ export default function PreguntasGrupoPage() {
                             yendo ? styles.filaEnVuelo : '',
                           ].filter(Boolean).join(' ')}
                         >
-                          <td className={styles.colCorta}>
+                          <td className={`${styles.agHora} ${styles.fija}`}>
                             {hora(f.inicio)}
                             {/* El cierre va al servidor y vuelve. Sin decirlo,
                                 picar tres candados seguidos no da señal de que
@@ -2201,7 +2204,7 @@ export default function PreguntasGrupoPage() {
                               cuarenta y ocho filas repitiendo «soltar aquí» son
                               cuarenta y ocho iguales y no se sabe en cuál se
                               está. */}
-                          <td colSpan={3}>
+                          <td className={`${styles.agAlumno} ${styles.fija}`}>
                             {/* Soltado ya: el hueco dice a quién está esperando
                                 mientras el servidor contesta. Antes se quedaba
                                 en «libre» y el cambio aparecía de golpe. */}
@@ -2221,7 +2224,8 @@ export default function PreguntasGrupoPage() {
                                   </span>
                                 : <span className={styles.libreTenue}>libre</span>}
                           </td>
-                          <td className={styles.colAcciones}>
+                          <td className={styles.agPregunta} />
+                          <td className={`${styles.agAcciones} ${styles.fija}`}>
                             {/* Las acciones salen al pasar por encima: con
                                 cuarenta y ocho filas, dos iconos fijos en cada
                                 una tapan la agenda que se está leyendo. El
@@ -2293,7 +2297,7 @@ export default function PreguntasGrupoPage() {
                           ? 'Esta entrevista ya pasó: no se puede cambiar de hora'
                           : 'Arrástralo para cambiarlo de hora'}
                       >
-                        <td className={styles.colCorta}>
+                        <td className={`${styles.agHora} ${styles.fija}`}>
                           {/* La hora en rojo es el aviso de que hay algo que
                               mirar con este alumno ANTES de sentarse con él.
                               Va aquí y no en una columna aparte porque la hora
@@ -2323,7 +2327,7 @@ export default function PreguntasGrupoPage() {
                           )}
                           {viajando && <span className={styles.girandoFila} aria-label="Moviendo" />}
                         </td>
-                        <td className={styles.colAlumno}>
+                        <td className={`${styles.agAlumno} ${styles.fija}`}>
                           {/* Con un bloque de veinte citas, el profesor tiene que
                               saber por dónde va calificando sin abrir las notas
                               de cada uno. Una palomita junto al nombre basta. */}
@@ -2342,13 +2346,13 @@ export default function PreguntasGrupoPage() {
                           </span>
                           <span className={styles.alumnoMatricula}>{cita!.alumno?.matricula}</span>
                         </td>
-                        <td className={styles.colCompetencia}>
-                          <span className={styles.competenciaTag}>
-                            {cita!.competencia?.nombre ?? 'Sin competencia'}
+                        <td className={styles.agPregunta}>
+                          <span className={styles.agCompetencia}>
+                            <span className={styles.competenciaTag}>
+                              {cita!.competencia?.nombre ?? 'Sin competencia'}
+                            </span>
+                            <span className={styles.historialIntento}>{cita!.intento}.º intento</span>
                           </span>
-                          <span className={styles.historialIntento}> {cita!.intento}.º intento</span>
-                        </td>
-                        <td>
                           {/* La celda ES el botón de asignar: el aviso se pulsa
                               para poner la pregunta que falta, y una vez puesta
                               se pulsa el enunciado para cambiarla. Antes había
@@ -2374,8 +2378,11 @@ export default function PreguntasGrupoPage() {
                             >
                               {asignacion?.pregunta ? (
                                 <>
+                                  {/* ENTERA: el nombre ya ocupa varias
+                                      líneas, así que hay alto de sobra para
+                                      leerla sin abrir nada. */}
                                   <span className={styles.preguntaTitulo}>
-                                    {resumenPregunta(asignacion.pregunta.texto, 80)}
+                                    {resumenPregunta(asignacion.pregunta.texto, Infinity)}
                                   </span>
                                   {asignacion.pregunta.archivada && (
                                     <span
@@ -2405,7 +2412,7 @@ export default function PreguntasGrupoPage() {
                             <span className={styles.sinPregunta}>—</span>
                           )}
                         </td>
-                        <td className={styles.colAcciones}>
+                        <td className={`${styles.agAcciones} ${styles.fija}`}>
                           <button
                             className={`${styles.iconBtn} ${enPantalla ? styles.iconBtnOn : ''}`}
                             disabled={!asignacion || !!asignacion.pendiente}
@@ -2456,7 +2463,7 @@ export default function PreguntasGrupoPage() {
                     );
                   })}
                   {filaDelDia.length === 0 && (
-                    <tr><td colSpan={5} className={styles.vacio}>Ese día no tiene huecos.</td></tr>
+                    <tr><td colSpan={4} className={styles.vacio}>Ese día no tiene huecos.</td></tr>
                   )}
                 </tbody>
               </table>

@@ -1675,7 +1675,9 @@
    quiere ver de un día sin perder de vista la barra de arriba. */
 .cuerpoAgenda {
   max-height: 62vh;
-  overflow-y: auto;
+  /* También de lado: si la pantalla no da, se desplaza la pregunta y las
+     columnas fijas se quedan donde están. */
+  overflow: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   background: var(--bg-card);
@@ -1683,7 +1685,7 @@
 
 .cuerpoAgenda .tabla { border: none; border-radius: 0; }
 
-.cuerpoAgenda::-webkit-scrollbar { width: 10px; }
+.cuerpoAgenda::-webkit-scrollbar { width: 10px; height: 10px; }
 .cuerpoAgenda::-webkit-scrollbar-track { background: transparent; }
 .cuerpoAgenda::-webkit-scrollbar-thumb {
   background: var(--border-color);
@@ -1696,8 +1698,108 @@
 .cuerpoAgenda .tabla th {
   position: sticky;
   top: 0;
+  z-index: 2;
+  background: var(--bg-card);
+}
+
+/* ── Tabla del día ──────────────────────────────────────────────────────────
+   Hora, alumno y acciones van fijos a los lados; en medio, la competencia y la
+   pregunta ENTERA. Con anchos fijos la tabla no reparte a su aire, y si la
+   pantalla no da para todo se desplaza solo la columna de la pregunta. */
+.tablaAgenda {
+  table-layout: fixed;
+  min-width: 880px;
+  /* `.tabla` recorta con `overflow: hidden` para redondear las esquinas, y eso
+     la vuelve el contenedor de las celdas pegadas: se irían con el scroll de la
+     caja. Aquí las esquinas ya las recorta `.cuerpoAgenda`. */
+  overflow: visible;
+}
+
+.agHora { width: 104px; white-space: nowrap; }
+.agAlumno { width: 210px; }
+.agAcciones { width: 180px; white-space: nowrap; text-align: right; }
+/* La pregunta se queda con el resto. */
+.agPregunta { width: auto; }
+
+/* Las fijas llevan fondo propio: sin él, lo que pasa por debajo al desplazar
+   se vería a través. Con un solo nombre de clase para que el fondo de las
+   filas especiales (proyectada, cerrada, destino) lo pise. */
+.fija {
+  position: sticky;
   z-index: 1;
   background: var(--bg-card);
+}
+
+.agHora.fija { left: 0; }
+.agAlumno.fija { left: 104px; }
+.agAcciones.fija { right: 0; }
+
+/* Una raya en el borde de lo fijo, para que se vea que la pregunta pasa por
+   debajo. Va en un pseudoelemento: con `border-collapse` el borde es de la
+   tabla y no viajaría con la celda pegada. */
+.agAlumno.fija::after,
+.agAcciones.fija::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-color);
+}
+
+.agAlumno.fija::after { right: 0; }
+.agAcciones.fija::before { left: 0; }
+
+/* Las esquinas de la cabecera, por encima de todo lo que se desplaza. */
+.cuerpoAgenda .tabla th.fija { z-index: 3; }
+
+/* La competencia es la etiqueta de la pregunta: va encima, en una línea, y el
+   enunciado debajo, alineado con ella. */
+.agCompetencia {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 2px 0 4px;
+  padding-left: 9px;
+}
+
+.tablaAgenda .competenciaTag { white-space: normal; }
+
+.tablaAgenda .celdaPreguntaCita { align-items: flex-start; }
+
+.tablaAgenda .celdaPreguntaCita .preguntaTitulo {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* En celular no caben tres columnas fijas: se quedan la hora y el alumno, más
+   estrechos, y las acciones se desplazan con la pregunta. */
+@media (max-width: 640px) {
+  .tablaAgenda { min-width: 660px; }
+  .agHora { width: 76px; }
+  .agAlumno { width: 128px; }
+  .agAlumno.fija { left: 76px; }
+  .agAcciones { width: 176px; }
+
+  .agAcciones.fija { position: static; }
+
+  .agAcciones.fija::before { display: none; }
+
+  .tablaAgenda td,
+  .tablaAgenda th { padding-left: 8px; padding-right: 8px; }
+
+  .tablaAgenda .alumnoNombre { font-size: 0.85rem; }
 }
 
 /* La barra del modal de notas: tapar lo apuntado deja el enunciado a la vista,
