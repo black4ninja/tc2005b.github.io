@@ -459,13 +459,21 @@
   gap: 2px;
   margin: var(--space-md) 0 0;
   border-bottom: 1px solid var(--border-color);
+  /* Cuatro pestañas no caben en un celular: se desplazan de lado dentro de su
+     franja en vez de empujar la página entera. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
+.tabs::-webkit-scrollbar { display: none; }
+
 .tab {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
+  white-space: nowrap;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -1130,6 +1138,14 @@
   flex: 1;
 }
 
+/* En celular la tira de días va sola en su renglón: compartiéndolo con los
+   botones quedaba en un hueco de 60 px donde no cabía ni una fecha. */
+@media (max-width: 640px) {
+  .barra .dias { flex: 1 1 100%; }
+  .barra .acciones { flex: 1 1 100%; }
+  .barra .acciones > * { flex: 1 1 0; justify-content: center; }
+}
+
 /* El chip de HORARIO sigue siendo una línea: es una hora, no una fecha. Sin
    encoger, para que la tira se desplace en vez de partirlo. */
 .chipBloque {
@@ -1783,23 +1799,108 @@
   white-space: nowrap;
 }
 
-/* En celular no caben tres columnas fijas: se quedan la hora y el alumno, más
-   estrechos, y las acciones se desplazan con la pregunta. */
+/* En celular la tabla deja de ser tabla: cada cita es una tarjeta con la hora
+   y el alumno arriba, la competencia y la pregunta a todo el ancho y las
+   acciones al pie. Como columnas, la pregunta quedaba en una franja de 150 px
+   que estiraba cada fila a media pantalla y obligaba a desplazar de lado para
+   leerla. Los huecos libres se quedan en una sola línea. */
 @media (max-width: 640px) {
-  .tablaAgenda { min-width: 660px; }
-  .agHora { width: 76px; }
-  .agAlumno { width: 128px; }
-  .agAlumno.fija { left: 76px; }
-  .agAcciones { width: 176px; }
+  .cuerpoAgenda { max-height: 75vh; overflow-x: hidden; }
 
-  .agAcciones.fija { position: static; }
+  .tablaAgenda,
+  .tablaAgenda tbody {
+    display: block;
+    min-width: 0;
+  }
 
-  .agAcciones.fija::before { display: none; }
+  .tablaAgenda thead { display: none; }
 
-  .tablaAgenda td,
-  .tablaAgenda th { padding-left: 8px; padding-right: 8px; }
+  .tablaAgenda tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'hora alumno'
+      'pregunta pregunta'
+      'acciones acciones';
+    column-gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+  }
 
-  .tablaAgenda .alumnoNombre { font-size: 0.85rem; }
+  /* Las celdas pierden su papel de columna: sin borde, sin pegarse y sin
+     fondo propio (el fondo lo lleva la tarjeta entera, abajo). */
+  .tablaAgenda tr td {
+    display: block;
+    position: static;
+    width: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .tablaAgenda tr td::before,
+  .tablaAgenda tr td::after { display: none; }
+
+  .tablaAgenda .agHora { grid-area: hora; }
+  .tablaAgenda .agAlumno { grid-area: alumno; }
+  .tablaAgenda .agPregunta { grid-area: pregunta; margin-top: 10px; }
+
+  .tablaAgenda .agAcciones {
+    grid-area: acciones;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 8px;
+    text-align: left;
+  }
+
+  /* Dedo, no puntero: 40 px de objetivo. */
+  .tablaAgenda .agAcciones .iconBtn {
+    justify-content: center;
+    align-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+  }
+
+  .tablaAgenda .agCompetencia { padding-left: 0; }
+
+  .tablaAgenda .celdaPreguntaCita {
+    padding: 8px 10px;
+    border-color: var(--border-color);
+    background: var(--bg-page);
+  }
+
+  /* El hueco libre, en una línea: hora, estado y su botón. */
+  .tablaAgenda tr.filaVacia {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'hora alumno acciones';
+    align-items: center;
+    padding: 4px 12px;
+  }
+
+  .tablaAgenda tr.filaVacia .agPregunta { display: none; }
+  .tablaAgenda tr.filaVacia .agAcciones { margin-top: 0; }
+
+  /* Los fondos y marcas de fila pasan de las celdas a la tarjeta. */
+  .tablaAgenda tr.filaVacia { background: var(--bg-page); }
+  .tablaAgenda tr.filaCerrada { background: var(--dash-bg-subtle); }
+
+  .tablaAgenda tr.filaProyectada {
+    background: var(--dash-bg-subtle);
+    box-shadow: inset 3px 0 0 var(--dash-primary);
+  }
+
+  .tablaAgenda tr.filaDestino {
+    background: var(--estado-exito-bg);
+    box-shadow: inset 0 0 0 1px var(--estado-exito-color);
+  }
+
+  /* El arrastre en táctil arranca manteniendo pulsado (lo decide el hook);
+     el deslizamiento vertical tiene que quedarse para poder recorrer el día,
+     que ahora son tarjetas a todo el ancho. */
+  .tablaAgenda tr.filaCita { touch-action: pan-y; }
 }
 
 /* La barra del modal de notas: tapar lo apuntado deja el enunciado a la vista,

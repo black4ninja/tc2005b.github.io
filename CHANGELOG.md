@@ -172,8 +172,11 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 - **La tabla del día en Preguntas junta competencia y pregunta, y enseña la
   pregunta entera.** La competencia va como etiqueta encima del enunciado, que
   ya no se corta. Hora, alumno y acciones quedan fijos a los lados y, si la
-  pantalla no da, solo se desplaza la pregunta. En celular se quedan fijos la
-  hora y el alumno, y las acciones se desplazan con la pregunta.
+  pantalla no da, solo se desplaza la pregunta. En celular cada cita es una
+  tarjeta (hora y alumno arriba, competencia y pregunta a todo el ancho, acciones
+  al pie) y los huecos libres van en una sola línea, sin scroll horizontal. La
+  tira de días va sola en su renglón y las pestañas se desplazan de lado en vez
+  de salirse de la pantalla.
 - **Las evidencias se piden con 24 horas HÁBILES de antelación**, como para
   agendar, y no con 24 horas de reloj. Para una entrevista del lunes a las
   12:15 el límite es el viernes a las 12:15: subirla el sábado o el domingo ya
