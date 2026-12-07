@@ -45,6 +45,10 @@
   justify-content: space-between;
   gap: var(--space-md);
   flex-wrap: wrap;
+  /* Aire con las pestañas de arriba y con lo que viene debajo. Antes lo daba
+     el mando, que iba justo después; desde que flota, la barra quedaba pegada
+     a las pestañas y a la cabecera del día. */
+  margin: var(--space-md) 0;
   padding: var(--space-md);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
@@ -455,13 +459,21 @@
   gap: 2px;
   margin: var(--space-md) 0 0;
   border-bottom: 1px solid var(--border-color);
+  /* Cuatro pestañas no caben en un celular: se desplazan de lado dentro de su
+     franja en vez de empujar la página entera. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
+.tabs::-webkit-scrollbar { display: none; }
+
 .tab {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
+  white-space: nowrap;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -730,29 +742,65 @@
 
 /* ── Mando de la proyección ────────────────────────────────────────────────
    La pantalla proyectada vive en otra pestaña y casi siempre en otro aparato;
-   esto es el mando. Va por encima de las dos vistas porque describe la SESIÓN,
-   no la lista que se esté mirando. */
-.mando {
+   esto es el mando. Flota en la esquina, fuera del flujo de la página: el
+   profesor califica en la tabla de debajo y el mando no debe empujarla. */
+.mandoFlotante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  /* Por encima del contenido, por debajo de la cabecera (997), del menú
+     lateral en celular (998-999) y de los modales (1000). */
+  z-index: 900;
   display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  flex-wrap: wrap;
-  margin-bottom: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--dash-primary);
-  border-radius: var(--border-radius);
-  background: var(--dash-bg-subtle);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  /* El contenedor ocupa la columna entera de la esquina: que no se coma los
+     clics de la tabla que queda a su lado. */
+  pointer-events: none;
 }
 
-/* Con el panel estrecho —media pantalla, con la proyección al lado— el nombre
-   se partía en tres líneas para dejarle sitio a los botones. Con una base
-   mínima, la barra se parte en dos filas antes que estrujar el nombre. */
+.mandoFlotante > * { pointer-events: auto; }
+
+/* Con el mando flotando, la página deja sitio abajo para que el botón no tape
+   la última fila. */
+.pageConMando { padding-bottom: calc(var(--pagina-padding) + 72px); }
+
+.mando {
+  width: 440px;
+  max-width: calc(100vw - 48px);
+  /* Cabecera de la app arriba, el botón y su hueco abajo. */
+  max-height: calc(100dvh - 180px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--dash-primary);
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  transform-origin: bottom right;
+  animation: mandoEntra 0.16s ease-out;
+}
+
+@keyframes mandoEntra {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+.mandoCabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
 .mandoQuien {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1 1 14rem;
+  flex: 1 1 auto;
 }
 
 .mandoNombre {
@@ -766,16 +814,18 @@
 }
 
 .mandoEstado {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 2px;
+  white-space: nowrap;
 }
 
 /* Cifras tabulares: si no, el número baila al pasar de 1:00 a 0:59 y el ojo lo
    sigue en vez de mirar al alumno. */
 .mandoReloj {
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -806,12 +856,158 @@
 .fase_gracia .mandoReloj,
 .fase_finalizada .mandoReloj { color: var(--dash-danger); }
 
-.mandoBotones {
+/* Una fila por intención: a QUIÉN se proyecta y QUÉ pasa en la pantalla.
+   Todo en una sola fila, como antes, obligaba a partirla a lo loco en cuanto
+   el ancho no daba. */
+.mandoFila {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 6px;
 }
+
+.mandoFila .iconBtn {
+  flex: none;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  align-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.mandoSalto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mandoSalto > button {
+  width: 100%;
+  max-width: none;
+  height: 36px;
+  justify-content: space-between;
+}
+
+.mandoPrincipal {
+  flex: 1 1 auto;
+  justify-content: center;
+  height: 36px;
+}
+
+/* Lo que se lee y lo que se escribe. Scroll propio: los controles de arriba
+   no se van nunca de la ventana. */
+.mandoCuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -16px -16px;
+  padding: 0 16px 16px;
+}
+
+/* El botón flotante. Plegado es una píldora con el reloj y el nombre: se sabe
+   qué hay en pantalla sin abrir nada. Abierto, un círculo para plegar. */
+.mandoBoton {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(320px, calc(100vw - 48px));
+  height: 56px;
+  padding: 0 18px 0 8px;
+  border: 1px solid var(--dash-primary);
+  border-radius: 28px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease-out;
+}
+
+.mandoBoton:hover { transform: translateY(-1px); }
+
+.mandoBoton:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 3px;
+}
+
+.mandoBotonAbierto {
+  justify-content: center;
+  width: 56px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.mandoBotonIcono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--dash-primary);
+  color: var(--dash-primary-contraste);
+}
+
+/* El color del círculo es la fase, para leerla de reojo. */
+.fase_corriendo .mandoBotonIcono { background: var(--estado-exito-color); }
+.fase_gracia .mandoBotonIcono,
+.fase_finalizada .mandoBotonIcono { background: var(--dash-danger); }
+
+.mandoBotonTexto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.mandoBotonTexto .mandoReloj { font-size: 1.05rem; }
+
+.mandoBotonNombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 640px) {
+  .mandoFlotante {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+
+  .mando {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 150px);
+    padding: 12px 12px 14px;
+  }
+
+  .mandoCuerpo {
+    margin: 0 -12px -14px;
+    padding: 0 12px 14px;
+  }
+
+  /* Área táctil de 44px, como el resto de botones en celular. */
+  .mandoFila .iconBtn,
+  .mandoSalto > button,
+  .mandoPrincipal { height: 44px; }
+
+  .mandoFila .iconBtn { width: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mando { animation: none; }
+  .mandoBoton { transition: none; }
+  .mandoBoton:hover { transform: none; }
+}
+
 
 /* La fila que está en pantalla ahora mismo: el profesor mira la tabla, no el
    mando, y tiene que poder situarse sin leer el nombre. */
@@ -833,12 +1029,9 @@
 /* La nota, con su fila y su caja. Antes era una línea sin borde sobre el fondo
    del mando y se leía como un texto de ayuda, no como algo donde escribir. */
 .mandoNota {
-  flex: 1 1 100%;
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  padding-top: var(--space-sm);
-  border-top: 1px solid var(--border-color);
   color: var(--text-muted);
 }
 
@@ -846,11 +1039,10 @@
    tope de alto y scroll propio para que una pregunta larga no empuje la tabla
    fuera de la vista mientras se entrevista. */
 .mandoPregunta {
-  flex: 1 1 100%;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-top: var(--space-sm);
+  padding-top: 10px;
   border-top: 1px solid var(--border-color);
 }
 
@@ -870,7 +1062,7 @@
 .mandoPreguntaToggle:hover { color: var(--text-primary); }
 
 .mandoPreguntaTexto {
-  max-height: 16rem;
+  max-height: 12rem;
   overflow-y: auto;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--border-radius);
@@ -944,6 +1136,14 @@
   gap: 4px;
   min-width: 0;
   flex: 1;
+}
+
+/* En celular la tira de días va sola en su renglón: compartiéndolo con los
+   botones quedaba en un hueco de 60 px donde no cabía ni una fecha. */
+@media (max-width: 640px) {
+  .barra .dias { flex: 1 1 100%; }
+  .barra .acciones { flex: 1 1 100%; }
+  .barra .acciones > * { flex: 1 1 0; justify-content: center; }
 }
 
 /* El chip de HORARIO sigue siendo una línea: es una hora, no una fecha. Sin
@@ -1163,7 +1363,7 @@
   align-items: center;
   gap: var(--space-md);
   flex-wrap: wrap;
-  margin-bottom: var(--space-sm);
+  margin-bottom: var(--space-md);
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
@@ -1448,7 +1648,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0;
+  margin: 0 0 var(--space-md);
   padding: 8px 12px;
   border: 1px solid var(--estado-exito-border);
   border-radius: var(--border-radius);
@@ -1491,7 +1691,9 @@
    quiere ver de un día sin perder de vista la barra de arriba. */
 .cuerpoAgenda {
   max-height: 62vh;
-  overflow-y: auto;
+  /* También de lado: si la pantalla no da, se desplaza la pregunta y las
+     columnas fijas se quedan donde están. */
+  overflow: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   background: var(--bg-card);
@@ -1499,7 +1701,7 @@
 
 .cuerpoAgenda .tabla { border: none; border-radius: 0; }
 
-.cuerpoAgenda::-webkit-scrollbar { width: 10px; }
+.cuerpoAgenda::-webkit-scrollbar { width: 10px; height: 10px; }
 .cuerpoAgenda::-webkit-scrollbar-track { background: transparent; }
 .cuerpoAgenda::-webkit-scrollbar-thumb {
   background: var(--border-color);
@@ -1512,8 +1714,193 @@
 .cuerpoAgenda .tabla th {
   position: sticky;
   top: 0;
+  z-index: 2;
+  background: var(--bg-card);
+}
+
+/* ── Tabla del día ──────────────────────────────────────────────────────────
+   Hora, alumno y acciones van fijos a los lados; en medio, la competencia y la
+   pregunta ENTERA. Con anchos fijos la tabla no reparte a su aire, y si la
+   pantalla no da para todo se desplaza solo la columna de la pregunta. */
+.tablaAgenda {
+  table-layout: fixed;
+  min-width: 880px;
+  /* `.tabla` recorta con `overflow: hidden` para redondear las esquinas, y eso
+     la vuelve el contenedor de las celdas pegadas: se irían con el scroll de la
+     caja. Aquí las esquinas ya las recorta `.cuerpoAgenda`. */
+  overflow: visible;
+}
+
+.agHora { width: 104px; white-space: nowrap; }
+.agAlumno { width: 210px; }
+.agAcciones { width: 180px; white-space: nowrap; text-align: right; }
+/* La pregunta se queda con el resto. */
+.agPregunta { width: auto; }
+
+/* Las fijas llevan fondo propio: sin él, lo que pasa por debajo al desplazar
+   se vería a través. Con un solo nombre de clase para que el fondo de las
+   filas especiales (proyectada, cerrada, destino) lo pise. */
+.fija {
+  position: sticky;
   z-index: 1;
   background: var(--bg-card);
+}
+
+.agHora.fija { left: 0; }
+.agAlumno.fija { left: 104px; }
+.agAcciones.fija { right: 0; }
+
+/* Una raya en el borde de lo fijo, para que se vea que la pregunta pasa por
+   debajo. Va en un pseudoelemento: con `border-collapse` el borde es de la
+   tabla y no viajaría con la celda pegada. */
+.agAlumno.fija::after,
+.agAcciones.fija::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-color);
+}
+
+.agAlumno.fija::after { right: 0; }
+.agAcciones.fija::before { left: 0; }
+
+/* Las esquinas de la cabecera, por encima de todo lo que se desplaza. */
+.cuerpoAgenda .tabla th.fija { z-index: 3; }
+
+/* La competencia es la etiqueta de la pregunta: va encima, en una línea, y el
+   enunciado debajo, alineado con ella. */
+.agCompetencia {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 2px 0 4px;
+  padding-left: 9px;
+}
+
+.tablaAgenda .competenciaTag { white-space: normal; }
+
+.tablaAgenda .celdaPreguntaCita { align-items: flex-start; }
+
+.tablaAgenda .celdaPreguntaCita .preguntaTitulo {
+  overflow: visible;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* En celular la tabla deja de ser tabla: cada cita es una tarjeta con la hora
+   y el alumno arriba, la competencia y la pregunta a todo el ancho y las
+   acciones al pie. Como columnas, la pregunta quedaba en una franja de 150 px
+   que estiraba cada fila a media pantalla y obligaba a desplazar de lado para
+   leerla. Los huecos libres se quedan en una sola línea. */
+@media (max-width: 640px) {
+  .cuerpoAgenda { max-height: 75vh; overflow-x: hidden; }
+
+  .tablaAgenda,
+  .tablaAgenda tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .tablaAgenda thead { display: none; }
+
+  .tablaAgenda tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'hora alumno'
+      'pregunta pregunta'
+      'acciones acciones';
+    column-gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  /* Las celdas pierden su papel de columna: sin borde, sin pegarse y sin
+     fondo propio (el fondo lo lleva la tarjeta entera, abajo). */
+  .tablaAgenda tr td {
+    display: block;
+    position: static;
+    width: auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .tablaAgenda tr td::before,
+  .tablaAgenda tr td::after { display: none; }
+
+  .tablaAgenda .agHora { grid-area: hora; }
+  .tablaAgenda .agAlumno { grid-area: alumno; }
+  .tablaAgenda .agPregunta { grid-area: pregunta; margin-top: 10px; }
+
+  .tablaAgenda .agAcciones {
+    grid-area: acciones;
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 8px;
+    text-align: left;
+  }
+
+  /* Dedo, no puntero: 40 px de objetivo. */
+  .tablaAgenda .agAcciones .iconBtn {
+    justify-content: center;
+    align-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+  }
+
+  .tablaAgenda .agCompetencia { padding-left: 0; }
+
+  .tablaAgenda .celdaPreguntaCita {
+    padding: 8px 10px;
+    border-color: var(--border-color);
+    background: var(--bg-page);
+  }
+
+  /* El hueco libre, en una línea: hora, estado y su botón. */
+  .tablaAgenda tr.filaVacia {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'hora alumno acciones';
+    align-items: center;
+    padding: 4px 12px;
+  }
+
+  .tablaAgenda tr.filaVacia .agPregunta { display: none; }
+  .tablaAgenda tr.filaVacia .agAcciones { margin-top: 0; }
+
+  /* Los fondos y marcas de fila pasan de las celdas a la tarjeta. */
+  .tablaAgenda tr.filaVacia { background: var(--bg-page); }
+  .tablaAgenda tr.filaCerrada { background: var(--dash-bg-subtle); }
+
+  .tablaAgenda tr.filaProyectada {
+    background: var(--dash-bg-subtle);
+    box-shadow: inset 3px 0 0 var(--dash-primary);
+  }
+
+  .tablaAgenda tr.filaDestino {
+    background: var(--estado-exito-bg);
+    box-shadow: inset 0 0 0 1px var(--estado-exito-color);
+  }
+
+  /* El arrastre en táctil arranca manteniendo pulsado (lo decide el hook);
+     el deslizamiento vertical tiene que quedarse para poder recorrer el día,
+     que ahora son tarjetas a todo el ancho. */
+  .tablaAgenda tr.filaCita { touch-action: pan-y; }
 }
 
 /* La barra del modal de notas: tapar lo apuntado deja el enunciado a la vista,

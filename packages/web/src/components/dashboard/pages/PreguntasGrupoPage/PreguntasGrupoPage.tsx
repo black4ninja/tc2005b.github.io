@@ -66,6 +66,9 @@ const PERIODO_SONDEO = 5000;
 /** Cada cuánto se repinta el reloj del mando. */
 const PERIODO_RELOJ = 250;
 
+/** Dónde se recuerda si el mando flotante quedó desplegado. */
+const CLAVE_MANDO_ABIERTO = 'preguntas.mandoAbierto';
+
 function mensajeDeError(e: unknown, porDefecto: string): string {
   return e instanceof Error && e.message ? e.message : porDefecto;
 }
@@ -285,10 +288,33 @@ export default function PreguntasGrupoPage() {
   const elegidoAMano = useRef(!!diaPedido);
   /** La tira de días, para traer a la vista el que se elige solo. */
   const tiraDias = useRef<HTMLDivElement | null>(null);
-  /** El mando, para poder traerlo a la vista al proyectar desde una fila. */
-  const mandoRef = useRef<HTMLDivElement | null>(null);
-  /** Hay una petición de bajar al mando esperando a que el mando exista. */
-  const [irAlMando, setIrAlMando] = useState(false);
+  /**
+   * La ventana flotante del mando, desplegada o plegada en su botón.
+   *
+   * Se recuerda entre visitas: quien la pliega para calificar con la tabla
+   * entera a la vista no quiere encontrársela abierta en cada recarga. La
+   * primera vez, abierta: quien entra con algo proyectado viene a manejarlo.
+   */
+  const [mandoAbierto, setMandoAbiertoEstado] = useState(() => {
+    try {
+      return localStorage.getItem(CLAVE_MANDO_ABIERTO) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const setMandoAbierto = useCallback((valor: boolean | ((v: boolean) => boolean)) => {
+    setMandoAbiertoEstado((antes) => {
+      const despues = typeof valor === 'function' ? valor(antes) : valor;
+      try {
+        localStorage.setItem(CLAVE_MANDO_ABIERTO, despues ? '1' : '0');
+      } catch {
+        // Sin almacenamiento —ventana privada—, se recuerda solo en esta visita.
+      }
+      return despues;
+    });
+  }, []);
+  /** El botón del mando, para devolverle el foco al plegar con Escape. */
+  const botonMandoRef = useRef<HTMLButtonElement | null>(null);
   /**
    * Qué orden está en vuelo. El mando escribe en el servidor y la pantalla que
    * cambia está en otro aparato, así que sin esto pulsar «Iniciar» parece no
@@ -712,16 +738,16 @@ export default function PreguntasGrupoPage() {
   }
 
   /**
-   * Poner a alguien en la pantalla desde su fila y bajar al mando.
+   * Poner a alguien en la pantalla desde su fila y desplegar el mando.
    *
    * Elegir a quién proyectar y arrancarlo son dos gestos, y el segundo está en
-   * el mando, que con un día lleno queda lejos de la fila que se acaba de
-   * pulsar. Sin esto hay que ir a buscarlo —y el alumno ya está sentado—.
+   * el mando: si estaba plegado, se abre para tener «Iniciar» a mano —el
+   * alumno ya está sentado—.
    */
   function proyectarDesdeFila(asignacionId: string) {
     proyectar({ asignacionId });
     abrirPantalla(false);
-    setIrAlMando(true);
+    setMandoAbierto(true);
   }
 
   const porId = useMemo(() => new Map(preguntas.map((p) => [p.id, p])), [preguntas]);
@@ -1071,20 +1097,6 @@ export default function PreguntasGrupoPage() {
     // entrar por otra pestaña, el día ya estaba elegido y sin esto el efecto
     // no llegaba a correr con la tira pintada.
   }, [diaActivo, vista, porFecha.length]);
-
-  /**
-   * Baja al mando cuando se ha pedido desde una fila.
-   *
-   * No se puede desplazar en el mismo clic: el mando solo existe cuando hay algo
-   * proyectado, y eso llega con la respuesta del servidor. Se deja la petición
-   * apuntada y se atiende en cuanto el mando está pintado.
-   */
-  useEffect(() => {
-    if (!irAlMando || !mandoRef.current) return;
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    mandoRef.current.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'center' });
-    setIrAlMando(false);
-  }, [irAlMando, proyeccion?.asignacionId]);
 
   /** Salta a la pregunta de al lado en el orden en que se ve la tabla. */
   function moverProyeccion(paso: number) {
@@ -1484,16 +1496,38 @@ export default function PreguntasGrupoPage() {
         || (p.competencia?.competencia ?? '').toLowerCase().includes(q));
   }, [preguntas, competenciaActiva, busquedaPregunta]);
 
+  const relojMando = proyeccion && enPantalla ? formatearDuracion(
+    enPantalla.fase === 'espera' || enPantalla.fase === 'detenida'
+      ? proyeccion.duracionSegundos
+      : enPantalla.restante,
+  ) : '';
+
   /**
-   * El MANDO de la proyección, en una variable porque su SITIO cambia.
+   * El MANDO de la proyección, como ventana flotante.
    *
-   * En «Por alumno» y «Por pregunta» encabeza la pantalla. En la agenda va
-   * DEBAJO del selector de día: ahí lo que manda es el día, y el control es el
-   * control DE ese día —ponerlo encima hacía leer que el día dependía de él—.
+   * Vivía en medio de la página, entre los días y la tabla, y con la pregunta y
+   * la nota abiertas se comía media pantalla justo encima de lo que el profesor
+   * mira para calificar. Ahora flota en la esquina: un botón que enseña siempre
+   * el reloj y a quién hay en pantalla, y que despliega los controles encima de
+   * la tabla sin moverla. Se pliega cuando estorba y sigue diciendo qué se está
+   * proyectando.
    */
   const mando = proyeccion?.asignacionId && enPantalla ? (
-
-          <div className={styles.mando} ref={mandoRef}>
+    <div className={styles.mandoFlotante}>
+      {mandoAbierto && (
+        <section
+          id="mando-proyeccion"
+          className={styles.mando}
+          aria-label="Mando de la proyección"
+          onKeyDown={(e) => {
+            // Escape pliega, salvo escribiendo la nota: ahí es fácil pulsarlo
+            // sin querer y perder de vista el campo a media frase.
+            if (e.key !== 'Escape' || e.target instanceof HTMLTextAreaElement) return;
+            setMandoAbierto(false);
+            botonMandoRef.current?.focus();
+          }}
+        >
+          <div className={styles.mandoCabecera}>
             <div className={styles.mandoQuien}>
               <span className={styles.mandoNombre}>{proyeccion.alumno?.name}</span>
               <span className={styles.mandoCompetencia}>
@@ -1509,111 +1543,124 @@ export default function PreguntasGrupoPage() {
             </div>
 
             <div className={`${styles.mandoEstado} ${styles[`fase_${enPantalla.fase}`] ?? ''}`}>
-              <span className={styles.mandoReloj}>{formatearDuracion(
-                enPantalla.fase === 'espera' || enPantalla.fase === 'detenida'
-                  ? proyeccion.duracionSegundos
-                  : enPantalla.restante,
-              )}</span>
+              <span className={styles.mandoReloj}>{relojMando}</span>
               <span className={styles.mandoFase}>
                 {mandando !== null ? (
                   <span className={styles.mandoEnviando}><Icon name="sync" size="sm" /> Enviando…</span>
                 ) : ETIQUETA_FASE[enPantalla.fase]}
               </span>
             </div>
+          </div>
 
-            <div className={styles.mandoBotones}>
-              <button
-                className={styles.iconBtn}
-                onClick={() => moverProyeccion(-1)}
-                disabled={indiceProyectado <= 0 || mandando !== null}
-                title="Anterior de la lista"
-              >
-                <Icon name="chevron_left" size="sm" />
-              </button>
-              <button
-                className={styles.iconBtn}
-                onClick={() => moverProyeccion(1)}
-                disabled={indiceProyectado >= paraProyectar.length - 1 || mandando !== null}
-                title="Siguiente de la lista"
-              >
-                <Icon name="chevron_right" size="sm" />
-              </button>
+          {/* A quién: las flechas para el día seguido y el selector para
+              rescatar a quien pide su turno antes o llega tarde. */}
+          <div className={styles.mandoFila}>
+            <button
+              className={styles.iconBtn}
+              onClick={() => moverProyeccion(-1)}
+              disabled={indiceProyectado <= 0 || mandando !== null}
+              title="Anterior de la lista"
+              aria-label="Anterior de la lista"
+            >
+              <Icon name="chevron_left" size="sm" />
+            </button>
+            <SaltoProyeccion
+              opciones={paraProyectar.map((x) => ({
+                id: x.asignacion.id,
+                nombre: x.alumno.name,
+                pista: x.pista,
+              }))}
+              indice={indiceProyectado}
+              deshabilitado={mandando !== null}
+              onElegir={irAProyeccion}
+              haciaAbajo
+              className={styles.mandoSalto}
+            />
+            <button
+              className={styles.iconBtn}
+              onClick={() => moverProyeccion(1)}
+              disabled={indiceProyectado >= paraProyectar.length - 1 || mandando !== null}
+              title="Siguiente de la lista"
+              aria-label="Siguiente de la lista"
+            >
+              <Icon name="chevron_right" size="sm" />
+            </button>
+          </div>
 
-              {/* Ir a cualquiera sin pasar por los de en medio. Las flechas
-                  sirven para el día seguido; esto, para cuando alguien pide su
-                  turno antes o llega tarde y hay que rescatarlo. */}
-              <SaltoProyeccion
-                opciones={paraProyectar.map((x) => ({
-                  id: x.asignacion.id,
-                  nombre: x.alumno.name,
-                  pista: x.pista,
-                }))}
-                indice={indiceProyectado}
-                deshabilitado={mandando !== null}
-                onElegir={irAProyeccion}
-              />
-
-              {/* El botón dice lo que está pasando mientras pasa: la pantalla que
-                  cambia está en otro aparato y el profesor no la tiene delante. */}
-              {enPantalla.visible ? (
-                <DashButton
-                  variant="outline"
-                  onClick={() => mandarEstado('detenido')}
-                  disabled={mandando !== null}
-                  title="Retira la pregunta de la pantalla"
-                >
-                  <Icon name={mandando === 'detenido' ? 'sync' : 'stop'} size="sm" />
-                  {mandando === 'detenido' ? 'Deteniendo…' : 'Detener'}
-                </DashButton>
-              ) : (
-                <DashButton
-                  onClick={() => mandarEstado('corriendo')}
-                  disabled={mandando !== null}
-                  title="Enseña la pregunta y arranca el reloj"
-                >
-                  <Icon name={mandando === 'corriendo' ? 'sync' : 'play_arrow'} size="sm" />
-                  {mandando === 'corriendo'
-                    ? 'Iniciando…'
-                    : enPantalla.fase === 'espera' ? 'Iniciar' : 'Otra vez'}
-                </DashButton>
-              )}
-              <button
-                className={styles.iconBtn}
-                onClick={() => mandarEstado('espera')}
-                disabled={enPantalla.fase === 'espera' || mandando !== null}
-                title="Deja el reloj a cero, sin enseñar la pregunta"
-              >
-                <Icon name="restart_alt" size="sm" />
-              </button>
-
-              <button className={styles.iconBtn} onClick={() => abrirPantalla()} title="Abrir o traer al frente la pantalla proyectada">
-                <Icon name="open_in_new" size="sm" />
-              </button>
-              <button
-                className={styles.iconBtn}
-                onClick={() => {
-                  navigator.clipboard?.writeText(urlProyeccion);
-                  setAviso(`Enlace copiado: ${urlProyeccion} — ábrelo en el iPad con tu sesión iniciada.`);
-                }}
-                title="Copiar el enlace para abrirlo en otro aparato"
-              >
-                <Icon name="link" size="sm" />
-              </button>
-              <button
-                className={styles.iconBtn}
-                onClick={() => proyectar({ asignacionId: null }, 'mover')}
+          {/* Qué pasa en la pantalla. El botón grande dice lo que está pasando
+              mientras pasa: la pantalla que cambia está en otro aparato y el
+              profesor no la tiene delante. */}
+          <div className={styles.mandoFila}>
+            {enPantalla.visible ? (
+              <DashButton
+                variant="outline"
+                className={styles.mandoPrincipal}
+                onClick={() => mandarEstado('detenido')}
                 disabled={mandando !== null}
-                title="Dejar la pantalla en blanco"
+                title="Retira la pregunta de la pantalla"
               >
-                <Icon name="close" size="sm" />
-              </button>
-            </div>
+                <Icon name={mandando === 'detenido' ? 'sync' : 'stop'} size="sm" />
+                {mandando === 'detenido' ? 'Deteniendo…' : 'Detener'}
+              </DashButton>
+            ) : (
+              <DashButton
+                className={styles.mandoPrincipal}
+                onClick={() => mandarEstado('corriendo')}
+                disabled={mandando !== null}
+                title="Enseña la pregunta y arranca el reloj"
+              >
+                <Icon name={mandando === 'corriendo' ? 'sync' : 'play_arrow'} size="sm" />
+                {mandando === 'corriendo'
+                  ? 'Iniciando…'
+                  : enPantalla.fase === 'espera' ? 'Iniciar' : 'Otra vez'}
+              </DashButton>
+            )}
+            <button
+              className={styles.iconBtn}
+              onClick={() => mandarEstado('espera')}
+              disabled={enPantalla.fase === 'espera' || mandando !== null}
+              title="Deja el reloj a cero, sin enseñar la pregunta"
+              aria-label="Reiniciar el reloj"
+            >
+              <Icon name="restart_alt" size="sm" />
+            </button>
+            <button
+              className={styles.iconBtn}
+              onClick={() => abrirPantalla()}
+              title="Abrir o traer al frente la pantalla proyectada"
+              aria-label="Abrir la pantalla proyectada"
+            >
+              <Icon name="open_in_new" size="sm" />
+            </button>
+            <button
+              className={styles.iconBtn}
+              onClick={() => {
+                navigator.clipboard?.writeText(urlProyeccion);
+                setAviso(`Enlace copiado: ${urlProyeccion} — ábrelo en el iPad con tu sesión iniciada.`);
+              }}
+              title="Copiar el enlace para abrirlo en otro aparato"
+              aria-label="Copiar el enlace de la proyección"
+            >
+              <Icon name="link" size="sm" />
+            </button>
+            <button
+              className={styles.iconBtn}
+              onClick={() => proyectar({ asignacionId: null }, 'mover')}
+              disabled={mandando !== null}
+              title="Dejar la pantalla en blanco"
+              aria-label="Dejar la pantalla en blanco"
+            >
+              <Icon name="cancel_presentation" size="sm" />
+            </button>
+          </div>
 
-            {/* La pregunta ENTERA, la misma que pinta la pantalla proyectada: sale
-                del mismo `textoHtml` de la proyección y no del banco, así que es
-                exactamente lo que el alumno está leyendo. Sin ella el profesor
-                tenía que mirar la otra pantalla —o recordarla— para seguir la
-                respuesta. */}
+          {/* Lo que se lee y lo que se escribe, en su propia zona con scroll:
+              una pregunta larga no puede empujar los botones fuera de la
+              ventana. */}
+          <div className={styles.mandoCuerpo}>
+            {/* La pregunta ENTERA, la misma que pinta la pantalla proyectada:
+                sale del mismo `textoHtml` de la proyección y no del banco, así
+                que es exactamente lo que el alumno está leyendo. */}
             {proyeccion.textoHtml && (
               <div className={styles.mandoPregunta}>
                 <button
@@ -1636,9 +1683,8 @@ export default function PreguntasGrupoPage() {
               </div>
             )}
 
-            {/* La nota se escribe MIENTRAS se pregunta, no después: es el momento
-                en que uno se acuerda de lo que quería anotar. Va en su propia
-                línea porque es un campo, no un botón más de la fila. */}
+            {/* La nota se escribe MIENTRAS se pregunta, no después: es el
+                momento en que uno se acuerda de lo que quería anotar. */}
             {asignacionProyectada && (
               <label className={styles.mandoNota}>
                 <Icon name="edit_note" size="sm" />
@@ -1654,6 +1700,33 @@ export default function PreguntasGrupoPage() {
               </label>
             )}
           </div>
+        </section>
+      )}
+
+      {/* Plegado sigue diciendo lo esencial —reloj, fase y a quién—: el
+          profesor tiene que saber qué hay en la pantalla sin abrir nada. */}
+      <button
+        ref={botonMandoRef}
+        type="button"
+        className={`${styles.mandoBoton} ${mandoAbierto ? styles.mandoBotonAbierto : ''} ${styles[`fase_${enPantalla.fase}`] ?? ''}`}
+        onClick={() => setMandoAbierto((v) => !v)}
+        aria-expanded={mandoAbierto}
+        aria-controls="mando-proyeccion"
+        title={mandoAbierto ? 'Plegar el mando' : 'Abrir el mando de la proyección'}
+      >
+        {mandoAbierto ? (
+          <Icon name="expand_more" />
+        ) : (
+          <>
+            <span className={styles.mandoBotonIcono}><Icon name="cast" size="sm" /></span>
+            <span className={styles.mandoBotonTexto}>
+              <span className={styles.mandoReloj}>{relojMando}</span>
+              <span className={styles.mandoBotonNombre}>{proyeccion.alumno?.name}</span>
+            </span>
+          </>
+        )}
+      </button>
+    </div>
   ) : null;
 
   if (loading) return <div className={styles.page}><p>Cargando...</p></div>;
@@ -1675,7 +1748,7 @@ export default function PreguntasGrupoPage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${mando && (vista === 'agenda' || vista === 'alumnos') ? styles.pageConMando : ''}`}>
       <div className={styles.header}>
         <div>
           <h1 className={styles.pageTitle}>Preguntas</h1>
@@ -1865,8 +1938,6 @@ export default function PreguntasGrupoPage() {
       </div>
       )}
 
-      {vista === 'alumnos' && mando}
-
       {vista === 'agenda' ? (
         <>
           <div className={styles.barra}>
@@ -2002,6 +2073,7 @@ export default function PreguntasGrupoPage() {
               <DashButton
                 onClick={() => {
                   abrirPantalla();
+                  setMandoAbierto(true);
                   // SIEMPRE por el primero de este día, aunque hubiera algo
                   // puesto de otro: es lo que se pide al pulsar «Proyectar el
                   // día», y si no, cambiar de día dejaba el mando en un alumno
@@ -2018,8 +2090,6 @@ export default function PreguntasGrupoPage() {
               </DashButton>
             </div>
           </div>
-
-          {mando}
 
           {movida && !arrastrando && (
             /* Mover a alguien lo saca de donde estaba: si el destino quedó
@@ -2077,18 +2147,21 @@ export default function PreguntasGrupoPage() {
                 className={`${styles.cuerpoAgenda} ${arrastrando ? styles.cuerpoEnArrastre : ''}`}
                 ref={cuerpoAgenda}
               >
-              <table className={styles.tabla}>
+              <table className={`${styles.tabla} ${styles.tablaAgenda}`}>
                 <thead>
-                  {/* Anchos fijos: con un día lleno, dejar que la tabla
-                      reparta sola parte los nombres en cuatro líneas para
-                      hacerle sitio al chip de competencia, que es lo que menos
-                      falta hace leer entero. */}
+                  {/* Hora, alumno y acciones se quedan fijos y lo único que se
+                      desplaza de lado, si no cabe, es la pregunta: es lo que se
+                      lee, y lo demás es para situarse y actuar. Competencia y
+                      pregunta van juntas porque la competencia es la etiqueta
+                      de la pregunta; separadas, la competencia se comía un
+                      cuarto del ancho y el enunciado se cortaba a media frase. */}
                   <tr>
-                    <th className={styles.colCorta}>Hora</th>
-                    <th className={styles.colAlumno}>Alumno</th>
-                    <th className={styles.colCompetencia}>Competencia</th>
-                    <th>Pregunta que le toca</th>
-                    <th className={styles.colAcciones} />
+                    <th className={`${styles.agHora} ${styles.fija}`}>Hora</th>
+                    <th className={`${styles.agAlumno} ${styles.fija}`}>Alumno</th>
+                    <th className={styles.agPregunta}>Competencia y pregunta</th>
+                    <th className={`${styles.agAcciones} ${styles.fija}`}>
+                      <span className={styles.srOnly}>Acciones</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2118,7 +2191,7 @@ export default function PreguntasGrupoPage() {
                             yendo ? styles.filaEnVuelo : '',
                           ].filter(Boolean).join(' ')}
                         >
-                          <td className={styles.colCorta}>
+                          <td className={`${styles.agHora} ${styles.fija}`}>
                             {hora(f.inicio)}
                             {/* El cierre va al servidor y vuelve. Sin decirlo,
                                 picar tres candados seguidos no da señal de que
@@ -2131,7 +2204,7 @@ export default function PreguntasGrupoPage() {
                               cuarenta y ocho filas repitiendo «soltar aquí» son
                               cuarenta y ocho iguales y no se sabe en cuál se
                               está. */}
-                          <td colSpan={3}>
+                          <td className={`${styles.agAlumno} ${styles.fija}`}>
                             {/* Soltado ya: el hueco dice a quién está esperando
                                 mientras el servidor contesta. Antes se quedaba
                                 en «libre» y el cambio aparecía de golpe. */}
@@ -2151,7 +2224,8 @@ export default function PreguntasGrupoPage() {
                                   </span>
                                 : <span className={styles.libreTenue}>libre</span>}
                           </td>
-                          <td className={styles.colAcciones}>
+                          <td className={styles.agPregunta} />
+                          <td className={`${styles.agAcciones} ${styles.fija}`}>
                             {/* Las acciones salen al pasar por encima: con
                                 cuarenta y ocho filas, dos iconos fijos en cada
                                 una tapan la agenda que se está leyendo. El
@@ -2223,7 +2297,7 @@ export default function PreguntasGrupoPage() {
                           ? 'Esta entrevista ya pasó: no se puede cambiar de hora'
                           : 'Arrástralo para cambiarlo de hora'}
                       >
-                        <td className={styles.colCorta}>
+                        <td className={`${styles.agHora} ${styles.fija}`}>
                           {/* La hora en rojo es el aviso de que hay algo que
                               mirar con este alumno ANTES de sentarse con él.
                               Va aquí y no en una columna aparte porque la hora
@@ -2253,7 +2327,7 @@ export default function PreguntasGrupoPage() {
                           )}
                           {viajando && <span className={styles.girandoFila} aria-label="Moviendo" />}
                         </td>
-                        <td className={styles.colAlumno}>
+                        <td className={`${styles.agAlumno} ${styles.fija}`}>
                           {/* Con un bloque de veinte citas, el profesor tiene que
                               saber por dónde va calificando sin abrir las notas
                               de cada uno. Una palomita junto al nombre basta. */}
@@ -2272,13 +2346,13 @@ export default function PreguntasGrupoPage() {
                           </span>
                           <span className={styles.alumnoMatricula}>{cita!.alumno?.matricula}</span>
                         </td>
-                        <td className={styles.colCompetencia}>
-                          <span className={styles.competenciaTag}>
-                            {cita!.competencia?.nombre ?? 'Sin competencia'}
+                        <td className={styles.agPregunta}>
+                          <span className={styles.agCompetencia}>
+                            <span className={styles.competenciaTag}>
+                              {cita!.competencia?.nombre ?? 'Sin competencia'}
+                            </span>
+                            <span className={styles.historialIntento}>{cita!.intento}.º intento</span>
                           </span>
-                          <span className={styles.historialIntento}> {cita!.intento}.º intento</span>
-                        </td>
-                        <td>
                           {/* La celda ES el botón de asignar: el aviso se pulsa
                               para poner la pregunta que falta, y una vez puesta
                               se pulsa el enunciado para cambiarla. Antes había
@@ -2304,8 +2378,11 @@ export default function PreguntasGrupoPage() {
                             >
                               {asignacion?.pregunta ? (
                                 <>
+                                  {/* ENTERA: el nombre ya ocupa varias
+                                      líneas, así que hay alto de sobra para
+                                      leerla sin abrir nada. */}
                                   <span className={styles.preguntaTitulo}>
-                                    {resumenPregunta(asignacion.pregunta.texto, 80)}
+                                    {resumenPregunta(asignacion.pregunta.texto, Infinity)}
                                   </span>
                                   {asignacion.pregunta.archivada && (
                                     <span
@@ -2335,7 +2412,7 @@ export default function PreguntasGrupoPage() {
                             <span className={styles.sinPregunta}>—</span>
                           )}
                         </td>
-                        <td className={styles.colAcciones}>
+                        <td className={`${styles.agAcciones} ${styles.fija}`}>
                           <button
                             className={`${styles.iconBtn} ${enPantalla ? styles.iconBtnOn : ''}`}
                             disabled={!asignacion || !!asignacion.pendiente}
@@ -2386,7 +2463,7 @@ export default function PreguntasGrupoPage() {
                     );
                   })}
                   {filaDelDia.length === 0 && (
-                    <tr><td colSpan={5} className={styles.vacio}>Ese día no tiene huecos.</td></tr>
+                    <tr><td colSpan={4} className={styles.vacio}>Ese día no tiene huecos.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -3086,6 +3163,9 @@ export default function PreguntasGrupoPage() {
         )}
       </Modal>
 
+      {/* Fuera del flujo: flota en la esquina en la agenda y en «Por alumno»,
+          que son las dos vistas desde las que se proyecta. */}
+      {(vista === 'agenda' || vista === 'alumnos') && mando}
     </div>
   );
 }
