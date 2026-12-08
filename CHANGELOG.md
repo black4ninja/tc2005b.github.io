@@ -8,6 +8,11 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Restaurar un grupo eliminado.** En la lista de grupos, los eliminados
+  tienen la acción «Restaurar (inactivo)» (solo administradores). El grupo
+  vuelve con todo lo que tenía, pero inactivo: el staff puede abrirlo para
+  consultar semestres pasados y los alumnos lo siguen sin ver. Endpoint nuevo:
+  `PATCH /admin/grupos/:id/restaurar`.
 - **«Evaluar a todo el grupo» en la malla del alumno.** Arriba de la tabla de
   competencias hay un panel plegable para elegir una competencia, la
   evaluación (Eval. 1 o 2), el nivel y un comentario, y asignarlos de una vez a

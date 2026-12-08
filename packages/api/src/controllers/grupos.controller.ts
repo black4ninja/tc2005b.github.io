@@ -482,6 +482,40 @@ export async function archiveGrupo(req: Request, res: Response): Promise<void> {
   }
 }
 
+/**
+ * PATCH /admin/grupos/:id/restaurar — devuelve un grupo eliminado, pero
+ * INACTIVO.
+ *
+ * Es para consultar semestres pasados: el borrado es lógico y nada de lo del
+ * grupo se tocó al eliminarlo (alumnos, malla, entrevistas…), pero con
+ * `exists: false` todos los endpoints responden 404 y no hay forma de verlo.
+ * Vuelve con `active: false` para que siga bloqueado para los alumnos
+ * (`grupoDaAccesoAlumno`): quien quiera abrirlo a clase lo activa aparte.
+ */
+export async function restaurarGrupo(req: Request, res: Response): Promise<void> {
+  const { id } = req.params;
+
+  try {
+    const query = new Parse.Query<Grupo>('Grupo');
+    query.equalTo('exists' as any, false as any);
+    const grupo = await query.get(id, { useMasterKey: true });
+
+    grupo.set('exists', true);
+    grupo.deactivate();
+    await grupo.save(null, { useMasterKey: true });
+    invalidateColeccionesPermitidas();
+    invalidateAccesoModulos();
+
+    res.json({ status: 'ok', grupo: grupo.toSafeJSON() });
+  } catch (error: any) {
+    if (error?.code === Parse.Error.OBJECT_NOT_FOUND) {
+      res.status(404).json({ status: 'error', message: 'No hay un grupo eliminado con ese id' });
+      return;
+    }
+    res.status(500).json({ status: 'error', message: 'Error al restaurar el grupo' });
+  }
+}
+
 export async function deleteGrupo(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
 
