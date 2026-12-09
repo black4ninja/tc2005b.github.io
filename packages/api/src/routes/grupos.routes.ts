@@ -9,6 +9,7 @@ import {
   setAsignacionesGrupo,
   archiveGrupo,
   deleteGrupo,
+  restaurarGrupo,
 } from '../controllers/grupos.controller.js';
 
 const router = Router();
@@ -25,5 +26,7 @@ router.put('/admin/grupos/:id', requireGrupoAccess, updateGrupo);
 router.put('/admin/grupos/:id/asignaciones', requireAdmin, setAsignacionesGrupo);
 router.patch('/admin/grupos/:id/archive', requireGrupoAccess, archiveGrupo);
 router.delete('/admin/grupos/:id', requireGrupoAccess, deleteGrupo);
+// Devolver un grupo eliminado (como inactivo): solo admin, igual que crearlo.
+router.patch('/admin/grupos/:id/restaurar', requireAdmin, restaurarGrupo);
 
 export default router;

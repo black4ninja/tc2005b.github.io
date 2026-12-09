@@ -266,6 +266,34 @@ export default function GruposPage() {
     }
   }
 
+  async function handleRestaurar(grupo: GrupoData) {
+    const ok = await confirmar({
+      titulo: `¿Restaurar el grupo "${grupo.name}"?`,
+      texto:
+        'Vuelve como INACTIVO, con todo lo que tenía: podrás abrirlo y consultarlo, ' +
+        'y sus alumnos lo siguen sin ver. Para abrirlo a clase habría que activarlo aparte.',
+      confirmar: 'Restaurar',
+    });
+    if (!ok) return;
+    try {
+      const res = await fetch(`${API_BASE}/admin/grupos/${grupo.id}/restaurar`, { method: 'PATCH', headers });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || 'Error al restaurar');
+      }
+      await fetchGrupos();
+      if (filtro === 'eliminados') {
+        await avisar({
+          titulo: 'Grupo restaurado',
+          texto: `"${grupo.name}" ya no aparece aquí; está en el filtro "Inactivos".`,
+          icono: 'success',
+        });
+      }
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
   async function handleDelete(grupo: GrupoData) {
     if (!(await confirmar({ titulo: `¿Eliminar el grupo "${grupo.name}"?`, texto: `Esta acción no se puede deshacer.`, confirmar: 'Eliminar', peligro: true }))) return;
     try {
@@ -348,11 +376,14 @@ export default function GruposPage() {
   ];
 
   const getActions = (grupo: GrupoData): ActionItem[] => {
-    // Un grupo eliminado se lista para consulta, pero no se opera: los endpoints
-    // que quedan filtran por `exists` y responderían 404. Un grupo INACTIVO sí
-    // se edita y se configura (updateGrupo y setAsignacionesGrupo consultan por
-    // `exists`, no por `active`), así que aquí solo se mira el borrado.
-    if (estaEliminado(grupo)) return [];
+    // Un grupo eliminado no se opera: los endpoints filtran por `exists` y
+    // responderían 404. Lo único que se le puede hacer es restaurarlo, y vuelve
+    // INACTIVO: con eso ya se abre y se consulta todo, y los alumnos lo siguen
+    // sin ver. Un grupo inactivo sí se edita y se configura (updateGrupo y
+    // setAsignacionesGrupo consultan por `exists`, no por `active`).
+    if (estaEliminado(grupo)) {
+      return [{ label: 'Restaurar (inactivo)', icon: 'restore_from_trash', onClick: () => handleRestaurar(grupo) }];
+    }
     return [
       { label: 'Ver', icon: 'visibility', onClick: () => navigate(`/admin/grupos/${grupo.id}`) },
       { label: 'Editar', icon: 'edit', onClick: () => openEdit(grupo) },

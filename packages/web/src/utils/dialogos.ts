@@ -63,7 +63,9 @@ export async function confirmar({
 }: ConfirmarOpts): Promise<boolean> {
   const res = await Swal.fire({
     ...BASE,
-    title: titulo,
+    // `titleText`, no `title`: SweetAlert pinta `title` como HTML y los títulos
+    // llevan nombres que escribe la gente (grupos, alumnos…).
+    titleText: titulo,
     text: html ? undefined : texto,
     html,
     icon: peligro ? 'warning' : 'question',
@@ -87,7 +89,9 @@ export async function avisar(opts: {
 }): Promise<void> {
   await Swal.fire({
     ...BASE,
-    title: opts.titulo,
+    // `titleText`, no `title`: SweetAlert pinta `title` como HTML y los títulos
+    // llevan nombres que escribe la gente (grupos, alumnos…).
+    titleText: opts.titulo,
     text: opts.html ? undefined : opts.texto,
     html: opts.html,
     icon: opts.icono ?? 'info',
@@ -134,7 +138,9 @@ export async function pedirTexto({
 }: PedirTextoOpts): Promise<string | null> {
   const res = await Swal.fire({
     ...BASE,
-    title: titulo,
+    // `titleText`, no `title`: SweetAlert pinta `title` como HTML y los títulos
+    // llevan nombres que escribe la gente (grupos, alumnos…).
+    titleText: titulo,
     html,
     input: 'text',
     inputValue: valor,
@@ -199,7 +205,9 @@ export async function elegirDeLista(
 ): Promise<string | null> {
   const res = await Swal.fire({
     ...BASE,
-    title: opts.titulo,
+    // `titleText`, no `title`: SweetAlert pinta `title` como HTML y los títulos
+    // llevan nombres que escribe la gente (grupos, alumnos…).
+    titleText: opts.titulo,
     html: opts.html,
     input: 'select',
     inputOptions: Object.fromEntries(opciones.map((o) => [o.id, o.name])),
