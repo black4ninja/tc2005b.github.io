@@ -42,39 +42,50 @@ function texto(v: unknown, max: number): string {
   return typeof v === 'string' ? v.trim().slice(0, max) : '';
 }
 
-function normalizarRubro(r: any, i: number): RubroCalculadora | string {
-  const n = i + 1;
+function leerPeso(v: unknown): number | null {
+  const peso = Number(v);
+  return Number.isFinite(peso) && peso >= 0 && peso <= 100 ? Math.round(peso * 100) / 100 : null;
+}
+
+/** El id que manda el cliente, o uno nuevo: el rubro lo conserva entre guardados. */
+function leerId(v: unknown): string {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : crypto.randomBytes(6).toString('hex');
+}
+
+/** Nombre, tipo y peso: lo que todo rubro necesita. */
+function base(r: any, n: number): RubroCalculadora | string {
   if (!r || typeof r !== 'object') return `El rubro ${n} no es válido.`;
   const nombre = texto(r.nombre, MAX_NOMBRE);
   if (!nombre) return `El rubro ${n} necesita un nombre.`;
   if (!TIPOS_RUBRO.includes(r.tipo)) return `«${nombre}»: tipo de rubro inválido.`;
-  const peso = Number(r.peso);
-  if (!Number.isFinite(peso) || peso < 0 || peso > 100) return `«${nombre}»: el peso va de 0 a 100.`;
-
-  const rubro: RubroCalculadora = {
-    id: typeof r.id === 'string' && r.id.trim() ? r.id.trim().slice(0, 40) : crypto.randomBytes(6).toString('hex'),
-    nombre,
-    peso: Math.round(peso * 100) / 100,
-    tipo: r.tipo,
-  };
+  const peso = leerPeso(r.peso);
+  if (peso === null) return `«${nombre}»: el peso va de 0 a 100.`;
+  const rubro: RubroCalculadora = { id: leerId(r.id), nombre, peso, tipo: r.tipo };
   const descripcion = texto(r.descripcion, MAX_DESCRIPCION);
   if (descripcion) rubro.descripcion = descripcion;
-
-  if (rubro.tipo === 'adicional') {
-    const escala = r.escala === undefined || r.escala === null || r.escala === '' ? 100 : Number(r.escala);
-    if (!Number.isFinite(escala) || escala <= 0 || escala > 1000) return `«${nombre}»: la escala va de 1 a 1000.`;
-    rubro.escala = escala;
-    return rubro;
-  }
-
-  const ids = Array.isArray(r.ids)
-    ? [...new Set((r.ids as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim() !== ''))]
-    : [];
-  if (ids.length === 0) {
-    return `«${nombre}»: elige al menos una ${rubro.tipo === 'competencias' ? 'competencia' : 'actividad'}.`;
-  }
-  rubro.ids = ids;
   return rubro;
+}
+
+/** Adicional: sobre cuánto se califica (100 si no se dice). */
+function conEscala(rubro: RubroCalculadora, escalaIn: unknown): RubroCalculadora | string {
+  const escala = escalaIn === undefined || escalaIn === null || escalaIn === '' ? 100 : Number(escalaIn);
+  if (!Number.isFinite(escala) || escala <= 0 || escala > 1000) return `«${rubro.nombre}»: la escala va de 1 a 1000.`;
+  return { ...rubro, escala };
+}
+
+/** De la plataforma: lo elegido, sin repetidos y al menos uno. */
+function conIds(rubro: RubroCalculadora, idsIn: unknown): RubroCalculadora | string {
+  const ids = Array.isArray(idsIn)
+    ? [...new Set(idsIn.filter((x): x is string => typeof x === 'string' && x.trim() !== ''))]
+    : [];
+  if (ids.length > 0) return { ...rubro, ids };
+  return `«${rubro.nombre}»: elige al menos una ${rubro.tipo === 'competencias' ? 'competencia' : 'actividad'}.`;
+}
+
+function normalizarRubro(r: any, i: number): RubroCalculadora | string {
+  const rubro = base(r, i + 1);
+  if (typeof rubro === 'string') return rubro;
+  return rubro.tipo === 'adicional' ? conEscala(rubro, r.escala) : conIds(rubro, r.ids);
 }
 
 /** Valida y limpia un plan que llega del cliente. */

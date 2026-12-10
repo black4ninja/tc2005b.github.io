@@ -84,13 +84,8 @@ function itemsCompetencias(ids: string[], catalogo: Map<string, Parse.Object>, r
 function itemsActividades(ids: string[], plantillas: Map<string, Parse.Object>, malla: Parse.Object[]): ItemActividad[] {
   return ids.flatMap((id) => {
     const plantilla = plantillas.get(id);
-    if (!plantilla) return [];
-    const nombre = normalizar(plantilla.get('nombre'));
-    const reg = malla.find((r) => {
-      const act = r.get('actividadGrupo') as Parse.Object | undefined;
-      return act?.get('plantilla')?.id === id || (!act?.get('plantilla') && normalizar(act?.get('nombre')) === nombre);
-    });
-    if (!reg) return [];
+    const reg = plantilla && buscarEnMalla(malla, id, plantilla.get('nombre'));
+    if (!plantilla || !reg) return [];
     return [{
       id,
       nombre: plantilla.get('nombre') ?? '',
@@ -98,6 +93,29 @@ function itemsActividades(ids: string[], plantillas: Map<string, Parse.Object>, 
       ganado: Number(reg.get('aprendizajeGanado') ?? 0),
     }];
   });
+}
+
+/** El registro de la malla que salió de la plantilla (o, en copias viejas, del mismo nombre). */
+function buscarEnMalla(malla: Parse.Object[], plantillaId: string, nombrePlantilla: unknown): Parse.Object | undefined {
+  const nombre = normalizar(nombrePlantilla);
+  return malla.find((r) => {
+    const act = r.get('actividadGrupo') as Parse.Object | undefined;
+    const origen = act?.get('plantilla') as Parse.Object | undefined;
+    return origen ? origen.id === plantillaId : normalizar(act?.get('nombre')) === nombre;
+  });
+}
+
+interface Fuentes {
+  catalogo: Map<string, Parse.Object>;
+  registros: Map<string, Parse.Object>;
+  plantillas: Map<string, Parse.Object>;
+  malla: Parse.Object[];
+}
+
+function resolverRubro({ ids = [], ...r }: RubroCalculadora, f: Fuentes): RubroResuelto {
+  if (r.tipo === 'competencias') return { ...r, competencias: itemsCompetencias(ids, f.catalogo, f.registros) };
+  if (r.tipo === 'actividades') return { ...r, actividades: itemsActividades(ids, f.plantillas, f.malla) };
+  return r;
 }
 
 export async function calculadoraDelAlumno(grupoId: string, alumnoId: string): Promise<MateriaCalculadora[]> {
@@ -117,11 +135,7 @@ export async function calculadoraDelAlumno(grupoId: string, alumnoId: string): P
 
   return conPlan.map((c) => ({
     coleccion: { id: c.id!, clave: c.get('clave') ?? '', nombre: c.get('nombre') ?? '' },
-    rubros: planDe(c).rubros.map(({ ids, ...r }): RubroResuelto => {
-      if (r.tipo === 'competencias') return { ...r, competencias: itemsCompetencias(ids ?? [], catalogo, registros) };
-      if (r.tipo === 'actividades') return { ...r, actividades: itemsActividades(ids ?? [], plantillas, malla) };
-      return r;
-    }),
+    rubros: planDe(c).rubros.map((r) => resolverRubro(r, { catalogo, registros, plantillas, malla })),
   }));
 }
 

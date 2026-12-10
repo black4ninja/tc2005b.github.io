@@ -175,25 +175,11 @@ function poner<T extends Record<string, number>>(mapa: T, clave: string, v: numb
   return next as T;
 }
 
-function Rubro({ rubro, real, esc, captura, cambiar }: RubroProps) {
+function FilasRubro({ rubro, captura, cambiar }: Pick<RubroProps, 'rubro' | 'captura' | 'cambiar'>) {
   const setEsc = (campo: keyof Escenario, clave: string) => (v: number | null) =>
     cambiar((c) => ({ ...c, escenario: { ...c.escenario, [campo]: poner(c.escenario[campo], clave, v) } }));
-
+  const sinElementos = rubro.tipo !== 'adicional' && !(rubro.competencias?.length || rubro.actividades?.length);
   return (
-    <section className={styles.rubro} aria-labelledby={`rubro-${rubro.id}`}>
-      <header className={styles.rubroCabecera}>
-        <div>
-          <h3 id={`rubro-${rubro.id}`} className={styles.rubroNombre}>{rubro.nombre}</h3>
-          <span className={styles.peso}>{num(rubro.peso)} % de la calificación</span>
-        </div>
-        <dl className={styles.rubroCifras}>
-          <div><dt>Real</dt><dd>{num(real.score)} % → <strong>{num(real.aporte)} pts</strong></dd></div>
-          <div><dt>Escenario</dt><dd>{num(esc.score)} % → <strong>{num(esc.aporte)} pts</strong> <Diferencia antes={real.aporte} despues={esc.aporte} /></dd></div>
-        </dl>
-      </header>
-      {real.penalizaciones > 0 && (
-        <p className={styles.nota}><Icon name="warning" size="sm" /> Tiene {real.penalizaciones} sanción(es): −30 % al rubro cada una.</p>
-      )}
       <table className={styles.tabla}>
         <thead>
           <tr><th scope="col">Elemento</th><th scope="col">Real</th><th scope="col">Mi escenario</th></tr>
@@ -215,11 +201,31 @@ function Rubro({ rubro, real, esc, captura, cambiar }: RubroProps) {
               onEsc={setEsc('adicionales', rubro.id)}
             />
           )}
-          {rubro.tipo !== 'adicional' && !(rubro.competencias?.length || rubro.actividades?.length) && (
+          {sinElementos && (
             <tr><td colSpan={3} className={styles.vacio}>Este grupo no tiene ninguno de los elementos de este rubro.</td></tr>
           )}
         </tbody>
       </table>
+  );
+}
+
+function Rubro({ rubro, real, esc, captura, cambiar }: RubroProps) {
+  return (
+    <section className={styles.rubro} aria-labelledby={`rubro-${rubro.id}`}>
+      <header className={styles.rubroCabecera}>
+        <div>
+          <h3 id={`rubro-${rubro.id}`} className={styles.rubroNombre}>{rubro.nombre}</h3>
+          <span className={styles.peso}>{num(rubro.peso)} % de la calificación</span>
+        </div>
+        <dl className={styles.rubroCifras}>
+          <div><dt>Real</dt><dd>{num(real.score)} % → <strong>{num(real.aporte)} pts</strong></dd></div>
+          <div><dt>Escenario</dt><dd>{num(esc.score)} % → <strong>{num(esc.aporte)} pts</strong> <Diferencia antes={real.aporte} despues={esc.aporte} /></dd></div>
+        </dl>
+      </header>
+      {real.penalizaciones > 0 && (
+        <p className={styles.nota}><Icon name="warning" size="sm" /> Tiene {real.penalizaciones} sanción(es): −30 % al rubro cada una.</p>
+      )}
+      <FilasRubro rubro={rubro} captura={captura} cambiar={cambiar} />
     </section>
   );
 }
@@ -291,6 +297,99 @@ function CalculadoraMateria({ materia, clave }: { materia: Materia; clave: strin
 
 interface AlumnoOpcion { id: string; name: string }
 
+/** Los alumnos activos del grupo, para el selector del profesor. */
+function useAlumnosDelGrupo(grupoId: string, activo: boolean, token: string): AlumnoOpcion[] {
+  const [alumnos, setAlumnos] = useState<AlumnoOpcion[]>([]);
+  useEffect(() => {
+    if (!activo || !grupoId) return;
+    fetch(`/api/admin/grupos/${grupoId}/alumnos`, { headers: { 'x-session-token': token } })
+      .then((r) => r.json())
+      .then((j) => setAlumnos((j.alumnos ?? [])
+        .filter((a: any) => a.active !== false)
+        .map((a: any) => ({ id: a.id, name: a.name ?? '' }))
+        .sort((a: AlumnoOpcion, b: AlumnoOpcion) => a.name.localeCompare(b.name, 'es'))))
+      .catch(() => {});
+  }, [activo, grupoId, token]);
+  return alumnos;
+}
+
+/** Las materias con su plan y los valores reales. `url` null = todavía no hay a quién pedir. */
+function useMaterias(url: string | null, token: string): { materias: Materia[] | null; error: string } {
+  const [materias, setMaterias] = useState<Materia[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    setMaterias(null);
+    setError('');
+    if (!url) return;
+    let vigente = true;
+    fetch(url, { headers: { 'x-session-token': token } })
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.message || 'No se pudo cargar la calculadora');
+        if (vigente) setMaterias(j.materias ?? []);
+      })
+      .catch((e) => vigente && setError(e.message));
+    return () => { vigente = false; };
+  }, [url, token]);
+  return { materias, error };
+}
+
+function SelectorAlumno({ alumnos, valor, onCambiar }: { alumnos: AlumnoOpcion[]; valor: string; onCambiar: (id: string) => void }) {
+  const id = useId();
+  return (
+    <div className={styles.selector}>
+      <label htmlFor={id}>Alumno</label>
+      <select id={id} className={styles.control} value={valor} onChange={(e) => onCambiar(e.target.value)}>
+        <option value="">Elige un alumno…</option>
+        {alumnos.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function PestanasMaterias({ materias, activa, onElegir }: { materias: Materia[]; activa: number; onElegir: (i: number) => void }) {
+  if (materias.length < 2) return null;
+  return (
+    <div className={styles.materias} role="tablist" aria-label="Materia">
+      {materias.map((m, i) => (
+        <button key={m.coleccion.id} type="button" role="tab" aria-selected={i === activa}
+          className={`${styles.materiaTab} ${i === activa ? styles.materiaTabActiva : ''}`} onClick={() => onElegir(i)}>
+          {m.coleccion.clave || m.coleccion.nombre}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Lo que se ve cuando no hay calculadora que pintar. `null` = sí la hay. */
+function mensajeDeEstado(p: { esStaff: boolean; alumnoId: string; materias: Materia[] | null; error: string }): string | null {
+  if (p.error) return null;
+  if (p.esStaff && !p.alumnoId) return 'Elige un alumno para empezar.';
+  if (p.materias === null) return 'Cargando…';
+  if (p.materias.length > 0) return null;
+  return p.esStaff
+    ? 'Ninguna materia de este grupo tiene un plan de calculadora. Se configura en Contenidos → la materia → Calculadora.'
+    : 'Tu grupo todavía no tiene calculadora configurada.';
+}
+
+/** De dónde salen los valores. `null` = todavía no hay a quién pedirlos. */
+function urlDeCalculadora(grupoId: string, esStaff: boolean, alumnoId: string): string | null {
+  if (!grupoId) return null;
+  if (!esStaff) return `/api/alumno/grupos/${grupoId}/calculadora`;
+  return alumnoId ? `/api/admin/grupos/${grupoId}/alumnos/${alumnoId}/calculadora` : null;
+}
+
+/** Clave del navegador donde el ALUMNO guarda lo suyo; el profesor no guarda. */
+function claveLocal(esStaff: boolean, userId: string | undefined, grupoId: string, materia: Materia | undefined): string | null {
+  if (esStaff || !userId || !materia) return null;
+  return `calculadora:${userId}:${grupoId}:${materia.coleccion.id}`;
+}
+
+const SUBTITULO = {
+  staff: 'Elige a un alumno para estimar con él su calificación final. Se cargan sus valores reales de la plataforma; lo que escribas aquí no se guarda.',
+  alumno: 'Tu calificación real según el plan de la materia, y un escenario para probar «¿y si mejoro…?». El escenario nunca cambia tus calificaciones reales. Lo que escribes se guarda solo en este navegador.',
+};
+
 /**
  * Calculadora de calificación. Para el alumno (`/alumno/grupos/:grupoId/
  * calculadora`) y para el profesor (`/admin/grupos/:id/calculadora`), que elige
@@ -303,99 +402,31 @@ export default function CalculadoraPage() {
   const params = useParams<{ grupoId?: string; id?: string }>();
   const { pathname } = useLocation();
   const { sessionToken, user } = useAuth();
+  const token = sessionToken ?? '';
   const esStaff = pathname.startsWith('/admin/');
   const grupoId = (esStaff ? params.id : params.grupoId) ?? '';
-  const headers = { 'x-session-token': sessionToken ?? '' };
-  const selectorId = useId();
 
-  const [alumnos, setAlumnos] = useState<AlumnoOpcion[]>([]);
+  const alumnos = useAlumnosDelGrupo(grupoId, esStaff, token);
   const [alumnoId, setAlumnoId] = useState('');
-  const [materias, setMaterias] = useState<Materia[] | null>(null);
+  const url = urlDeCalculadora(grupoId, esStaff, alumnoId);
+  const { materias, error } = useMaterias(url, token);
   const [activa, setActiva] = useState(0);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!esStaff || !grupoId) return;
-    fetch(`/api/admin/grupos/${grupoId}/alumnos`, { headers })
-      .then((r) => r.json())
-      .then((j) => setAlumnos((j.alumnos ?? [])
-        .filter((a: any) => a.active !== false)
-        .map((a: any) => ({ id: a.id, name: a.name ?? '' }))
-        .sort((a: AlumnoOpcion, b: AlumnoOpcion) => a.name.localeCompare(b.name, 'es'))))
-      .catch(() => {});
-  }, [esStaff, grupoId, sessionToken]);
-
-  useEffect(() => {
-    if (!grupoId || (esStaff && !alumnoId)) {
-      setMaterias(null);
-      return;
-    }
-    let vigente = true;
-    setMaterias(null);
-    setError('');
-    const url = esStaff
-      ? `/api/admin/grupos/${grupoId}/alumnos/${alumnoId}/calculadora`
-      : `/api/alumno/grupos/${grupoId}/calculadora`;
-    fetch(url, { headers })
-      .then(async (r) => {
-        const j = await r.json();
-        if (!r.ok) throw new Error(j.message || 'No se pudo cargar la calculadora');
-        if (vigente) {
-          setMaterias(j.materias ?? []);
-          setActiva(0);
-        }
-      })
-      .catch((e) => vigente && setError(e.message));
-    return () => { vigente = false; };
-  }, [grupoId, alumnoId, esStaff, sessionToken]);
+  useEffect(() => setActiva(0), [url]);
 
   const materia = materias?.[activa];
-  // El alumno recuerda lo suyo; la corrida del profesor no se guarda.
-  const clave = !esStaff && materia && user ? `calculadora:${user.id}:${grupoId}:${materia.coleccion.id}` : null;
+  const clave = claveLocal(esStaff, user?.id, grupoId, materia);
+  const mensaje = mensajeDeEstado({ esStaff, alumnoId, materias, error });
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.pageTitle}>Calculadora de calificación</h1>
-        <p className={styles.subtitulo}>
-          {esStaff
-            ? 'Elige a un alumno para estimar con él su calificación final. Se cargan sus valores reales de la plataforma; lo que escribas aquí no se guarda.'
-            : 'Tu calificación real según el plan de la materia, y un escenario para probar «¿y si mejoro…?». El escenario nunca cambia tus calificaciones reales. Lo que escribes se guarda solo en este navegador.'}
-        </p>
+        <p className={styles.subtitulo}>{SUBTITULO[esStaff ? 'staff' : 'alumno']}</p>
       </header>
-
-      {esStaff && (
-        <div className={styles.selector}>
-          <label htmlFor={selectorId}>Alumno</label>
-          <select id={selectorId} className={styles.control} value={alumnoId} onChange={(e) => setAlumnoId(e.target.value)}>
-            <option value="">Elige un alumno…</option>
-            {alumnos.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </div>
-      )}
-
+      {esStaff && <SelectorAlumno alumnos={alumnos} valor={alumnoId} onCambiar={setAlumnoId} />}
       {error && <div className={styles.error} role="alert">{error}</div>}
-      {esStaff && !alumnoId && <p className={styles.vacioGrande}>Elige un alumno para empezar.</p>}
-      {materias === null && !error && (!esStaff || alumnoId) && <p>Cargando…</p>}
-      {materias?.length === 0 && (
-        <p className={styles.vacioGrande}>
-          {esStaff
-            ? 'Ninguna materia de este grupo tiene un plan de calculadora. Se configura en Contenidos → la materia → Calculadora.'
-            : 'Tu grupo todavía no tiene calculadora configurada.'}
-        </p>
-      )}
-
-      {materias && materias.length > 1 && (
-        <div className={styles.materias} role="tablist" aria-label="Materia">
-          {materias.map((m, i) => (
-            <button key={m.coleccion.id} type="button" role="tab" aria-selected={i === activa}
-              className={`${styles.materiaTab} ${i === activa ? styles.materiaTabActiva : ''}`} onClick={() => setActiva(i)}>
-              {m.coleccion.clave || m.coleccion.nombre}
-            </button>
-          ))}
-        </div>
-      )}
-
+      {mensaje && <p className={styles.vacioGrande}>{mensaje}</p>}
+      {materias && <PestanasMaterias materias={materias} activa={activa} onElegir={setActiva} />}
       {materia && <CalculadoraMateria key={`${materia.coleccion.id}:${alumnoId}`} materia={materia} clave={clave} />}
     </div>
   );

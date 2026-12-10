@@ -60,6 +60,8 @@
   font-size: 14px;
 }
 .control:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
+/* Que el resumen fijo no tape el campo que recibe el foco (WCAG 2.4.11). */
+.rubro .control { scroll-margin-top: 240px; }
 
 .conSufijo { display: flex; align-items: center; gap: 6px; color: var(--text-primary); }
 
@@ -204,7 +206,9 @@
 /* ---------- Celular: cada fila es una tarjeta ---------- */
 
 @media (max-width: 640px) {
-  .resumen { grid-template-columns: 1fr 1fr; gap: 8px; }
+  /* En celular no se fija: taparía media pantalla y el campo con el foco. */
+  .resumen { position: static; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rubro .control { scroll-margin-top: 80px; }
   .final { font-size: 28px; }
   .tarjeta { padding: 10px 12px; }
   .tarjetaNota { display: none; }
