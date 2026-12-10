@@ -1,0 +1,132 @@
+import Parse from 'parse/node';
+import { parsePuntosCompetencia } from '@tc2005b/evaluacion';
+import { planDe, type RubroCalculadora } from '../models/calculadora.js';
+import { coleccionesDeGrupo } from './grupo-colecciones.service.js';
+import { celdaResumen } from './competencias-resumen.js';
+
+/**
+ * Lo que la calculadora de calificación necesita de UN alumno: por cada
+ * materia del grupo con la calculadora encendida y un plan, sus rubros con
+ * los valores reales de la plataforma. El cálculo lo hace el front.
+ */
+
+const M = { useMasterKey: true } as const;
+
+export interface ItemCompetencia {
+  id: string;
+  nombre: string;
+  puntos: number;
+  valor: number | null;
+  penalizacion: boolean;
+}
+
+export interface ItemActividad {
+  id: string;
+  nombre: string;
+  planeado: number;
+  ganado: number;
+}
+
+export interface RubroResuelto extends Omit<RubroCalculadora, 'ids'> {
+  competencias?: ItemCompetencia[];
+  actividades?: ItemActividad[];
+}
+
+export interface MateriaCalculadora {
+  coleccion: { id: string; clave: string; nombre: string };
+  rubros: RubroResuelto[];
+}
+
+const normalizar = (s: unknown) =>
+  String(s ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
+
+async function filasDelAlumno(clase: string, alumnoId: string, grupoId: string, incluir: string) {
+  const q = new Parse.Query(clase);
+  q.equalTo('exists' as any, true as any);
+  q.equalTo('alumno' as any, Parse.Object.extend('AppUser').createWithoutData(alumnoId) as any);
+  q.equalTo('grupo' as any, Parse.Object.extend('Grupo').createWithoutData(grupoId) as any);
+  q.include(incluir as any);
+  q.limit(1000);
+  return q.find(M);
+}
+
+async function porIds(clase: string, ids: string[]): Promise<Map<string, Parse.Object>> {
+  if (ids.length === 0) return new Map();
+  const q = new Parse.Query(clase);
+  q.containedIn('objectId' as any, ids as any);
+  q.limit(1000);
+  return new Map((await q.find(M)).map((o) => [o.id!, o]));
+}
+
+/** Competencias del rubro con lo que vale HOY cada una para el alumno (mismo criterio que la malla). */
+function itemsCompetencias(ids: string[], catalogo: Map<string, Parse.Object>, registros: Map<string, Parse.Object>): ItemCompetencia[] {
+  return ids.flatMap((id) => {
+    const comp = catalogo.get(id);
+    if (!comp) return [];
+    const reg = registros.get(id);
+    const celda = reg ? celdaResumen({ ...(reg.toJSON() as any), puntos: comp.get('puntos') }) : null;
+    return [{
+      id,
+      nombre: comp.get('competencia') ?? '',
+      puntos: parsePuntosCompetencia(comp.get('puntos')),
+      valor: celda?.actual?.porcentaje ?? null,
+      penalizacion: celda?.actual?.penalizacion ?? false,
+    }];
+  });
+}
+
+/**
+ * Actividades del rubro: las plantillas de la materia, buscadas en la malla del
+ * alumno por la plantilla de la que salió la copia o, en las copias viejas
+ * (antes de guardar `plantilla`), por el nombre. Una plantilla que el grupo no
+ * tiene no cuenta.
+ */
+function itemsActividades(ids: string[], plantillas: Map<string, Parse.Object>, malla: Parse.Object[]): ItemActividad[] {
+  return ids.flatMap((id) => {
+    const plantilla = plantillas.get(id);
+    if (!plantilla) return [];
+    const nombre = normalizar(plantilla.get('nombre'));
+    const reg = malla.find((r) => {
+      const act = r.get('actividadGrupo') as Parse.Object | undefined;
+      return act?.get('plantilla')?.id === id || (!act?.get('plantilla') && normalizar(act?.get('nombre')) === nombre);
+    });
+    if (!reg) return [];
+    return [{
+      id,
+      nombre: plantilla.get('nombre') ?? '',
+      planeado: Number(reg.get('aprendizajePlaneado') ?? 0),
+      ganado: Number(reg.get('aprendizajeGanado') ?? 0),
+    }];
+  });
+}
+
+export async function calculadoraDelAlumno(grupoId: string, alumnoId: string): Promise<MateriaCalculadora[]> {
+  const colecciones = await coleccionesDeGrupo(grupoId, 'calculadora');
+  const conPlan = colecciones.filter((c) => planDe(c).rubros.length > 0);
+  if (conPlan.length === 0) return [];
+
+  const rubros = conPlan.flatMap((c) => planDe(c).rubros);
+  const idsDe = (tipo: string) => [...new Set(rubros.filter((r) => r.tipo === tipo).flatMap((r) => r.ids ?? []))];
+  const [catalogo, plantillas, compRegs, malla] = await Promise.all([
+    porIds('Competencia', idsDe('competencias')),
+    porIds('ActividadEvaluacion', idsDe('actividades')),
+    filasDelAlumno('CompetenciaAlumno', alumnoId, grupoId, 'competencia'),
+    filasDelAlumno('ActividadEvaluacionAlumno', alumnoId, grupoId, 'actividadGrupo'),
+  ]);
+  const registros = new Map(compRegs.map((r) => [(r.get('competencia') as Parse.Object | undefined)?.id ?? '', r]));
+
+  return conPlan.map((c) => ({
+    coleccion: { id: c.id!, clave: c.get('clave') ?? '', nombre: c.get('nombre') ?? '' },
+    rubros: planDe(c).rubros.map(({ ids, ...r }): RubroResuelto => {
+      if (r.tipo === 'competencias') return { ...r, competencias: itemsCompetencias(ids ?? [], catalogo, registros) };
+      if (r.tipo === 'actividades') return { ...r, actividades: itemsActividades(ids ?? [], plantillas, malla) };
+      return r;
+    }),
+  }));
+}
+
+/** ¿Hay calculadora que enseñar en este grupo? Para el menú. */
+export async function grupoTieneCalculadora(grupoId: string): Promise<boolean> {
+  const colecciones = await coleccionesDeGrupo(grupoId, 'calculadora');
+  return colecciones.some((c) => planDe(c).rubros.length > 0);
+}

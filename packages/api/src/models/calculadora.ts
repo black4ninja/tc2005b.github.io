@@ -96,3 +96,9 @@ export function normalizarPlanCalculadora(entrada: unknown): Resultado {
   }
   return { plan: { rubros } };
 }
+
+/** El plan guardado en una colección (Parse.Object cualquiera); vacío si no tiene. */
+export function planDe(coleccion: { get(campo: string): unknown }): PlanCalculadora {
+  const plan = coleccion.get('calculadora') as PlanCalculadora | undefined;
+  return plan && Array.isArray(plan.rubros) ? plan : { rubros: [] };
+}
