@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
 import Parse from 'parse/node';
+import { idsDePruebaDeGrupo } from '../services/estudiante-prueba.service.js';
+import { nombreParaOtroAlumno } from '../services/estudiante-prueba.js';
 import { Grupo } from '../models/Grupo.js';
 import { AppUser } from '../models/AppUser.js';
 import { Coleccion } from '../models/Coleccion.js';
@@ -1113,7 +1115,7 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
   if (!alumnoId) return;
   const { grupoId } = req.params;
   try {
-    const [dias, citas, competencias, evidencias, grupo, modulos, proyectado] = await Promise.all([
+    const [dias, citas, competencias, evidencias, grupo, modulos, proyectado, prueba] = await Promise.all([
       diasDelGrupo(grupoId),
       citasDelGrupo(grupoId),
       competenciasDelBanco(grupoId),
@@ -1127,6 +1129,7 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
       // Quién está ahora en el visor. Si falla, la agenda se sirve igual: es un
       // extra para seguir el día, no algo sin lo que no se pueda agendar.
       loProyectado(grupoId).catch(() => null),
+      idsDePruebaDeGrupo(grupoId),
     ]);
     const intentos = intentosDeTodas(citas);
     const mias = citas.filter((c) => c.getAlumno()?.id === alumnoId);
@@ -1187,7 +1190,13 @@ export async function getAgendaAlumno(req: Request, res: Response): Promise<void
                 ocupado: !!cita,
                 // Quién lo tiene, para saber el orden del día. De qué competencia
                 // viene, no: eso solo se le dice a su dueño.
-                alumno: cita ? (cita.getAlumno()?.get('name') as string | undefined) ?? '' : null,
+                // El estudiante de prueba no tiene nombre para los demás alumnos.
+                alumno: cita
+                  ? nombreParaOtroAlumno(
+                    cita.getAlumno()?.id ?? '', alumnoId,
+                    (cita.getAlumno()?.get('name') as string | undefined) ?? '', prueba,
+                  )
+                  : null,
                 // Es la que el profesor tiene AHORA en el visor de preguntas. El
                 // horario se retrasa; esto dice en quién va de verdad el día.
                 enTurno: !!cita && cita.id === enTurnoId,
@@ -1217,9 +1226,10 @@ export async function getTurnoAlumno(req: Request, res: Response): Promise<void>
   if (!alumnoId) return;
   const { grupoId } = req.params;
   try {
-    const [citas, proyectado] = await Promise.all([
+    const [citas, proyectado, prueba] = await Promise.all([
       citasDelGrupo(grupoId),
       loProyectado(grupoId).catch(() => null),
+      idsDePruebaDeGrupo(grupoId),
     ]);
     const ahora = new Date();
     const intentos = intentosDeTodas(citas);
@@ -1233,7 +1243,9 @@ export async function getTurnoAlumno(req: Request, res: Response): Promise<void>
     const turno = turnoDelAlumno(citas.map((c) => ({
       id: c.id!,
       alumnoId: c.getAlumno()?.id ?? '',
-      nombre: (c.getAlumno()?.get('name') as string | undefined) ?? '',
+      nombre: nombreParaOtroAlumno(
+        c.getAlumno()?.id ?? '', alumnoId, (c.getAlumno()?.get('name') as string | undefined) ?? '', prueba,
+      ),
       inicio: c.getInicio() ?? new Date(0),
     })), enTurnoId, alumnoId, ahora);
     res.json({ status: 'ok', serverNow: ahora.toISOString(), turno });

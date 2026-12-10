@@ -67,3 +67,13 @@ export function nombreParaOtroAlumno(
 export function venceSesionPrueba(ahora: Date): Date {
   return new Date(ahora.getTime() + SESION_PRUEBA_HORAS * 3600_000);
 }
+
+/**
+ * Ids de prueba dentro de una lista de alumnos ya leída (p. ej. la de
+ * `getAlumnosDeGrupo`): la marca viaja con el alumno, no hace falta consultar.
+ */
+export function idsPruebaEnLista(
+  lista: ReadonlyArray<{ alumno: { id?: string; get(campo: string): unknown } }>,
+): Set<string> {
+  return new Set(lista.filter((a) => a.alumno.get('esPrueba') === true).map((a) => a.alumno.id!));
+}

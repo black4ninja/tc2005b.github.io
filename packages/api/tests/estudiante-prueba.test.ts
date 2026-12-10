@@ -10,6 +10,7 @@ import {
   nombreParaOtroAlumno,
   venceSesionPrueba,
   SESION_PRUEBA_HORAS,
+  idsPruebaEnLista,
 } from '../src/services/estudiante-prueba.js';
 
 describe('datosEstudiantePrueba', () => {
@@ -76,5 +77,12 @@ describe('venceSesionPrueba', () => {
     const ahora = new Date('2026-12-10T10:00:00Z');
     expect(venceSesionPrueba(ahora).getTime() - ahora.getTime()).toBe(SESION_PRUEBA_HORAS * 3600_000);
     expect(SESION_PRUEBA_HORAS).toBeLessThanOrEqual(8);
+  });
+});
+
+describe('idsPruebaEnLista', () => {
+  const u = (id: string, esPrueba?: boolean) => ({ alumno: { id, get: (k: string) => (k === 'esPrueba' ? esPrueba : undefined) } });
+  it('reconoce a los de prueba por su marca, sin otra consulta', () => {
+    expect([...idsPruebaEnLista([u('a'), u('t', true), u('b', false)])]).toEqual(['t']);
   });
 });
