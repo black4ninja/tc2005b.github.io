@@ -39,7 +39,12 @@ export async function getPlanCalculadora(req: Request, res: Response): Promise<v
       res.status(404).json({ status: 'error', message: 'Materia no encontrada' });
       return;
     }
-    res.json({ status: 'ok', plan: planDe(coleccion), opciones: await opcionesDe(coleccion) });
+    res.json({
+      status: 'ok',
+      coleccion: { id: coleccion.id, clave: coleccion.get('clave') ?? '', nombre: coleccion.get('nombre') ?? '' },
+      plan: planDe(coleccion),
+      opciones: await opcionesDe(coleccion),
+    });
   } catch {
     res.status(500).json({ status: 'error', message: 'Error al leer la calculadora' });
   }

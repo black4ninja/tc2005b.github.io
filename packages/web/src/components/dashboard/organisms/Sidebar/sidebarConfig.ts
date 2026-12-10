@@ -20,7 +20,7 @@ export function getSidebarItems(
    * módulo apagado, y el enlace llevaba a una pantalla vacía.
    * Por defecto en true: quien no pase el dato (el admin) no pierde ítems.
    */
-  modulosGrupo: { malla?: boolean; competencias?: boolean; preguntas?: boolean; scrum?: boolean; happiness?: boolean } = {},
+  modulosGrupo: { malla?: boolean; competencias?: boolean; preguntas?: boolean; scrum?: boolean; happiness?: boolean; calculadora?: boolean } = {},
   /** La práctica personal de Scrum del alumno sin grupo, si se le abrió. */
   scrumPersonalHref: string | null = null,
 ): SidebarItem[] {
@@ -130,6 +130,15 @@ export function getSidebarItems(
       disabled: !perfilCompleto,
     });
   }
+  // Solo si alguna materia del grupo tiene plan de calculadora.
+  if (modulosGrupo.calculadora && selectedGrupoId) {
+    items.push({
+      label: 'Calculadora',
+      icon: 'calculate',
+      path: `/alumno/grupos/${selectedGrupoId}/calculadora`,
+      disabled: !perfilCompleto,
+    });
+  }
   return items;
 }
 
@@ -156,6 +165,8 @@ export function getGrupoDetailItems(
   happinessHref: string | null = null,
   /** Ruta de Entrevistas TC2005B; null si el grupo no tiene la herramienta. */
   entrevistasHref: string | null = null,
+  /** Ruta de la calculadora; null si ninguna materia la tiene encendida. */
+  calculadoraHref: string | null = null,
 ): SidebarItem[] {
   const items: SidebarItem[] = [
     { label: 'Calendario', icon: 'calendar_month', path: `/admin/grupos/${grupoId}/calendario` },
@@ -180,6 +191,9 @@ export function getGrupoDetailItems(
   // seguidos invitaba a confundirlos.
   if (scrumHref) {
     items.push({ label: 'Actividad de Scrum', icon: 'view_kanban', path: scrumHref });
+  }
+  if (calculadoraHref) {
+    items.push({ label: 'Calculadora', icon: 'calculate', path: calculadoraHref });
   }
   if (happinessHref) {
     items.push({ label: 'Happiness Door', icon: 'sentiment_satisfied', path: happinessHref });

@@ -73,6 +73,13 @@ export const MODULOS_CONTENIDO: ModuloContenido[] = [
     paraProfesor: 'asignas preguntas, las proyectas y calificas.',
     paraAlumnos: 'agendan su cita.',
   },
+  // Default ENCENDIDA, como el wiki: si la materia no tiene plan, no sale.
+  {
+    key: 'calculadora', label: 'Calculadora de calificación', icon: 'calculate', audiencia: 'ambos',
+    descripcion: 'Estima la calificación final con el plan de la materia, más lo que falte (p. ej. Canvas).',
+    paraProfesor: 'haces la corrida por un alumno que te pide apoyo.',
+    paraAlumnos: 'ven su calificación real y prueban escenarios.',
+  },
 ];
 
 /**

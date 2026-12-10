@@ -121,7 +121,7 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
   const [agendaGrupoHref, setAgendaGrupoHref] = useState<string | null>(null);
   // Secciones que el grupo del alumno comparte. `undefined` hasta que responde
   // el servidor: se asume que sí, para no parpadear quitando ítems.
-  const [modulosGrupo, setModulosGrupo] = useState<{ malla?: boolean; competencias?: boolean; preguntas?: boolean; scrum?: boolean; happiness?: boolean }>({});
+  const [modulosGrupo, setModulosGrupo] = useState<{ malla?: boolean; competencias?: boolean; preguntas?: boolean; scrum?: boolean; happiness?: boolean; calculadora?: boolean }>({});
   // Hasta que el menú del alumno esté resuelto se pinta un esqueleto: es
   // preferible a enseñar ítems que van a cambiar en cuanto llegue la respuesta.
   const [menuCargado, setMenuCargado] = useState(false);
@@ -336,6 +336,12 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
   const scrumGrupoHref = herramienta('scrum', 'scrum');
   const happinessGrupoHref = herramienta('happiness', 'happiness');
   const entrevistasGrupoHref = herramienta('entrevistas', 'entrevistas');
+  // La calculadora es de materia (default encendida): sale si alguna la tiene.
+  // Si la materia no tiene plan, la página lo dice.
+  const calculadoraGrupoHref = grupoId
+    && colecciones.some((c) => moduloHabilitado(modulosDeshabilitados, c.id, 'calculadora'))
+    ? `/admin/grupos/${grupoId}/calculadora`
+    : null;
 
   // El taller del admin cuelga del grupo abierto, igual que el resto del módulo,
   // y se ofrece bajo la misma condición que Diagramas.
@@ -366,6 +372,7 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
         scrumGrupoHref,
         happinessGrupoHref,
         entrevistasGrupoHref,
+        calculadoraGrupoHref,
       )
     : getSidebarItems(
         role,

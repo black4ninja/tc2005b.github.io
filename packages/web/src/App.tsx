@@ -31,6 +31,8 @@ import AgendaEntrevistasAlumnoPage from './components/dashboard/pages/AgendaEntr
 import ScrumGrupoPage from './components/dashboard/pages/ScrumGrupoPage/ScrumGrupoPage';
 import HappinessGrupoPage from './components/dashboard/pages/HappinessGrupoPage/HappinessGrupoPage';
 import HappinessAlumnoPage from './components/dashboard/pages/HappinessAlumnoPage/HappinessAlumnoPage';
+import CalculadoraPage from './components/dashboard/pages/CalculadoraPage/CalculadoraPage';
+import CalculadoraConfigPage from './components/dashboard/pages/CalculadoraConfigPage/CalculadoraConfigPage';
 import DinamicaScrumPage from './components/dashboard/pages/DinamicaScrumPage/DinamicaScrumPage';
 import ScrumTableroPage from './components/dashboard/pages/ScrumTableroPage/ScrumTableroPage';
 import MisScrumPage from './components/dashboard/pages/MisScrumPage/MisScrumPage';
@@ -239,6 +241,7 @@ export default function App() {
         {/* Módulo "Preguntas": el banco cuelga de la colección (admin) y la
             asignación, del grupo (profesor de ese grupo). */}
         <Route path="admin/contenidos/:id/preguntas" element={<PreguntasBancoPage />} />
+        <Route path="admin/contenidos/:id/calculadora" element={<CalculadoraConfigPage />} />
         <Route path="admin/grupos/:id/preguntas" element={<PreguntasGrupoPage />} />
         <Route path="admin/grupos/:id/preguntas/banco/:coleccionId" element={<PreguntasBancoPage />} />
         {/* Módulo "Actividad de Scrum": el listado de dinámicas y el detalle de
@@ -247,6 +250,7 @@ export default function App() {
         <Route path="admin/grupos/:id/scrum/:dinamicaId" element={<DinamicaScrumPage />} />
         {/* Módulo "Happiness Door": tablero del día y las entradas propias. */}
         <Route path="admin/grupos/:id/happiness" element={<HappinessGrupoPage />} />
+        <Route path="admin/grupos/:id/calculadora" element={<CalculadoraPage />} />
         <Route path="admin/competencias" element={<CompetenciasPage />} />
         <Route path="admin/actividades" element={<ActividadesPage />} />
         <Route path="admin/paginas" element={<PaginasPage />} />
@@ -340,6 +344,7 @@ export default function App() {
             cambia a qué URL le pregunta—: la dinámica vigente de la clase, una
             anterior a la que se vuelve a consultar, o una partida propia. */}
         <Route path="alumno/grupos/:grupoId/happiness" element={<HappinessAlumnoPage />} />
+        <Route path="alumno/grupos/:grupoId/calculadora" element={<CalculadoraPage />} />
         <Route path="alumno/grupos/:grupoId/scrum" element={<MisScrumPage />} />
         <Route path="alumno/grupos/:grupoId/scrum/tablero" element={<ScrumTableroPage />} />
         <Route
