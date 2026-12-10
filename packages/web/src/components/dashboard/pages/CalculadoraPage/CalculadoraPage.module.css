@@ -61,7 +61,6 @@
 }
 .control:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
 /* Que el resumen fijo no tape el campo que recibe el foco (WCAG 2.4.11). */
-.rubro .control, .rubroBoton { scroll-margin-top: calc(var(--dashboard-header-height, 64px) + 190px); }
 
 .conSufijo { display: flex; align-items: center; gap: 6px; color: var(--text-primary); }
 
@@ -82,43 +81,76 @@
 .materiaTabActiva { background: var(--dash-primary); border-color: var(--dash-primary); color: var(--dash-primary-contraste); }
 .materiaTab:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
 
-/* ---------- Banda fija: resultados + mapa ----------
- * Pegada al encabezado del panel y OPACA (fondo de la página a todo lo ancho,
- * borde y sombra abajo): lo que se desplaza pasa por debajo sin mezclarse. */
+/* ---------- Distribución: tarjetas grandes a la derecha, el plan a la izquierda ---------- */
 
-.banda {
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-areas: 'principal tarjetas';
+  gap: 24px;
+  align-items: start;
+}
+.principal { grid-area: principal; min-width: 0; }
+
+/* Las tarjetas son una COLUMNA fija, no una capa encima: nada se encima. */
+.tarjetas {
+  grid-area: tarjetas;
   position: sticky;
-  top: var(--dashboard-header-height, 64px);
-  z-index: 5;
-  margin: 0 calc(-1 * var(--pagina-padding, 24px)) 16px;
-  padding: 10px var(--pagina-padding, 24px) 8px;
-  background: var(--bg-page);
-  border-bottom: 1px solid var(--border-color);
-  box-shadow: var(--shadow-md);
+  top: calc(var(--dashboard-header-height, 64px) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.resultados { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
-.resultado { display: flex; align-items: baseline; gap: 10px; }
-.resultadoTitulo {
-  display: inline-flex;
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-left: 6px solid var(--tono);
+  border-radius: 14px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.tonoReal { --tono: #4f7cff; }
+.tonoEscenario { --tono: #a855f7; }
+.tonoMeta { --tono: #14b8a6; }
+
+.tarjetaTitulo {
+  display: flex;
   align-items: center;
   gap: 6px;
+  margin: 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.06em;
   color: var(--text-secondary);
 }
-.resultadoEscenario .resultadoTitulo { color: var(--dash-primary); }
-.final { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text-primary); }
-.finalDif { font-size: 15px; font-weight: 600; vertical-align: middle; }
+.grande { font-size: 44px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--text-primary); }
+.dif { font-size: 15px; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
+.tarjetaNota { font-size: 13px; color: var(--text-secondary); }
+
+.meta {
+  min-height: 32px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-input, var(--bg-page));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+}
+.meta:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
 
 .reset {
+  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  margin-left: auto;
+  margin-top: 4px;
   padding: 0 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -131,155 +163,143 @@
 }
 .reset:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
 
-/* El mapa: un tramo por rubro, ancho = su peso. */
-.mapa { display: flex; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
-.mapaRubro { flex-basis: 0; min-width: 0; }
-.mapaBoton {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 2px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.mapaBoton:hover { background: var(--dash-bg-subtle); }
-.mapaBoton:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
-.mapaNombre, .mapaPts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-.mapaPts { font-weight: 600; color: var(--text-primary); }
-
-/* Barra de un rubro: lo real relleno; el escenario, tramo claro con borde. */
-.barra {
-  position: relative;
-  display: block;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--dash-bg-subtle);
-  overflow: hidden;
-}
-.barraEsc, .barraReal { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transition: width 0.2s ease; }
-.barraEsc { background: color-mix(in srgb, var(--dash-primary) 35%, transparent); box-shadow: inset 0 0 0 1px var(--dash-primary); }
-.barraReal { background: var(--dash-primary); }
-
-.leyenda { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
-.leyendaReal, .leyendaEsc { display: inline-block; width: 14px; height: 8px; border-radius: 999px; }
-.leyendaReal { background: var(--dash-primary); }
-.leyendaEsc { margin-left: 8px; background: color-mix(in srgb, var(--dash-primary) 35%, transparent); box-shadow: inset 0 0 0 1px var(--dash-primary); }
-
 .sube, .baja, .igual { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; white-space: nowrap; }
 .sube { color: var(--estado-exito-color); }
 .baja { color: var(--estado-error-color); }
 .igual { color: var(--text-secondary); font-weight: 500; }
 
-.pendiente, .nota {
+/* ---------- Barra del plan ---------- */
+
+.plan { display: flex; gap: 6px; height: 28px; }
+.tramo {
+  position: relative;
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  overflow: hidden;
+}
+.tramoEsc, .tramoReal { position: absolute; inset: 0 auto 0 0; transition: width 0.2s ease; }
+.tramoEsc { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--c) 55%, transparent) 0 6px, color-mix(in srgb, var(--c) 30%, transparent) 6px 12px); }
+.tramoReal { background: var(--c); }
+
+.leyenda { display: flex; align-items: center; gap: 6px; margin: 8px 0 16px; font-size: 13px; color: var(--text-secondary); }
+.muestraReal, .muestraEsc { display: inline-block; width: 16px; height: 10px; border-radius: 3px; }
+.muestraReal { background: var(--text-secondary); }
+.muestraEsc { margin-left: 10px; background: repeating-linear-gradient(-45deg, var(--text-secondary) 0 3px, transparent 3px 6px); }
+
+/* ---------- Una línea por rubro ---------- */
+
+.lineas { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.linea {
+  padding: 14px 0 14px 14px;
+  border-left: 4px solid var(--c);
+  border-bottom: 1px solid var(--border-color);
+}
+.lineaCabeza { display: flex; align-items: baseline; gap: 8px 12px; flex-wrap: wrap; }
+.lineaNombre { font-size: 17px; font-weight: 700; color: var(--text-primary); }
+.peso { font-size: 13px; color: var(--text-secondary); }
+.lineaPts { margin-left: auto; font-size: 15px; color: var(--text-secondary); white-space: nowrap; }
+.lineaPts strong { font-size: 22px; color: var(--text-primary); }
+.de { font-size: 13px; }
+
+.lineaControles { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; margin-top: 8px; }
+
+.llevo { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-secondary); }
+.llevoInput {
+  width: 84px;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-input, var(--bg-page));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: right;
+}
+.llevoInput:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
+
+.deslizador { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; font-size: 14px; color: var(--text-secondary); }
+.deslizador input { flex: 1; min-width: 120px; height: 24px; accent-color: var(--c); cursor: pointer; }
+.deslizador input:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+.deslizadorValor { min-width: 48px; text-align: right; font-size: 16px; font-weight: 700; color: var(--text-primary); }
+
+.nota {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  margin: 8px 0 0;
+  padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--estado-aviso-border);
   background: var(--estado-aviso-bg);
   color: var(--estado-aviso-color);
-  font-size: 14px;
+  font-size: 13px;
 }
 
-/* ---------- Rubro plegable ---------- */
+/* ---------- Ajustar una por una ---------- */
 
-.rubro {
-  margin-bottom: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-card);
-}
-.rubroTitulo { margin: 0; font-size: inherit; }
-.rubroBoton {
-  display: grid;
-  grid-template-columns: auto minmax(120px, 1.2fr) auto minmax(80px, 1fr) auto auto;
+.detalle { margin-top: 6px; }
+.detalle summary {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dash-primary);
   cursor: pointer;
 }
-.rubroBoton:hover { background: var(--dash-bg-subtle); }
-.rubroBoton:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: -2px; }
-.rubroNombre { font-size: 16px; font-weight: 600; }
-.peso { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
-.rubroPts { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
-.rubroPts strong { color: var(--text-primary); }
+.detalle summary:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; border-radius: 4px; }
 
-.rubroCuerpo { padding: 4px 16px 14px; border-top: 1px solid var(--border-color); }
-.rubroCuerpo .nota { margin-top: 10px; }
-
-.todas { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.todas { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .todas .control { width: auto; min-width: 200px; }
 
-/* Elementos en cuadrícula: dos o tres por fila en lugar de una tabla larga. */
 .elementos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 10px;
-  margin: 10px 0 0;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
-.elemento {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+.elemento { display: flex; flex-direction: column; gap: 4px; }
+.elementoNombre { font-size: 13px; line-height: 1.3; color: var(--text-primary); }
+.vacio { margin: 8px 0 0; font-size: 13px; font-style: italic; color: var(--text-secondary); }
+
+/* ---------- Pantallas angostas: tarjetas arriba, compactas y fijas ---------- */
+
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; grid-template-areas: 'tarjetas' 'principal'; gap: 16px; }
+  .tarjetas {
+    top: var(--dashboard-header-height, 64px);
+    z-index: 5;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 calc(-1 * var(--pagina-padding, 16px));
+    padding: 8px var(--pagina-padding, 16px);
+    background: var(--bg-page);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .tarjeta { padding: 8px 10px; border-left-width: 4px; border-radius: 10px; box-shadow: none; }
+  .tarjetaTitulo { font-size: 11px; letter-spacing: 0.02em; flex-wrap: wrap; }
+  .grande { font-size: 24px; }
+  .dif { display: block; font-size: 12px; }
+  .tarjetaNota { display: none; }
+  .reset { min-height: 32px; min-width: 32px; padding: 0 6px; justify-content: center; }
+  .resetTexto { display: none; }
+  .selector .control { min-width: 0; }
 }
-.elementoNombre { font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--text-primary); }
-.elementoReal { margin: 0; font-size: 12px; color: var(--text-secondary); }
-
-/* Un adicional cabe en una línea: indicación a la izquierda, los dos valores a la derecha. */
-.adicional { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding-top: 10px; }
-.adicional > .elementoReal { flex: 1 1 200px; align-self: center; }
-.adicionalCampos { display: grid; grid-template-columns: repeat(2, minmax(150px, 200px)); gap: 12px; margin-left: auto; }
-.adicionalCampo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.escala { font-weight: 400; }
-.vacio { margin: 10px 0 0; font-style: italic; color: var(--text-secondary); }
-
-/* ---------- Celular ---------- */
 
 @media (max-width: 640px) {
-  /* Banda compacta: los dos resultados lado a lado, sin leyenda ni etiquetas del mapa. */
-  .banda { padding-top: 6px; padding-bottom: 4px; }
-  .resultados { flex-wrap: nowrap; gap: 12px; }
-  .resultado { flex-direction: column; gap: 0; }
-  .resultadoTitulo { font-size: 11px; }
-  .final { font-size: 22px; }
-  .finalDif { font-size: 13px; }
-  .reset { margin-left: auto; padding: 0 10px; min-width: 40px; justify-content: center; }
-  .resetTexto { display: none; }
-  .mapa { margin-top: 6px; }
-  .mapaBoton { min-height: 24px; justify-content: center; }
-  .mapaNombre, .mapaPts, .leyenda { display: none; }
-  .adicionalCampos { grid-template-columns: 1fr 1fr; width: 100%; }
-  .selector .control { min-width: 0; }
-  .rubroBoton { grid-template-columns: auto 1fr auto; row-gap: 4px; }
-  .rubroBoton .barra { grid-column: 2 / -1; }
-  .rubroPts { grid-column: 2; }
+  .linea { padding-left: 10px; }
+  .lineaPts strong { font-size: 18px; }
   .todas { flex-wrap: wrap; }
   .todas .control { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .barraEsc, .barraReal { transition: none; }
+  .tramoEsc, .tramoReal { transition: none; }
 }

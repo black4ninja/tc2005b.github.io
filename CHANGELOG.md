@@ -9,10 +9,10 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Calculadora: «Copiar de otra materia» en la configuración del plan. Empareja competencias y actividades por nombre y avisa de las que no encuentra.
-- Calculadora: «Poner todas en…» para mover de una vez todas las competencias de un rubro en el escenario.
+- Calculadora: tarjeta «Para llegar a [meta]» con el promedio que hace falta en lo pendiente, y un deslizador «¿Y si sacas…?» por rubro. «Poner todas en…» en el detalle por competencia.
 
 ### Changed
-- Calculadora: los resultados y un mapa de la calificación (un tramo por rubro, ancho = peso) van en una banda fija y opaca bajo el encabezado; los rubros se pliegan y sus elementos van en cuadrícula. Menos desplazamiento y sin contenido encimado.
+- Calculadora: vista simplificada sin tablas. Tres tarjetas grandes (Real hoy, Mi escenario, Para llegar a) en una columna fija, una barra de colores del plan y una línea por rubro; el detalle por elemento queda plegado. Ya no se encima con lo que se desplaza.
 - Calculadora: la barra de suma de la configuración se fija pegada al encabezado.
 
 ### Added

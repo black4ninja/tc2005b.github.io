@@ -56,21 +56,27 @@ export interface Escenario {
   actividades: Record<string, number>;
   /** id de rubro adicional → valor en su escala. */
   adicionales: Record<string, number>;
+  /** id de rubro → score 0–100 del rubro entero (el deslizador). Gana a sus elementos. */
+  rubros: Record<string, number>;
 }
 
 export function escenarioVacio(): Escenario {
-  return { competencias: {}, actividades: {}, adicionales: {} };
+  return { competencias: {}, actividades: {}, adicionales: {}, rubros: {} };
 }
 
 export const PUNTOS_SANCION = 30;
 
 const recortar = (n: number) => Math.min(100, Math.max(0, n));
 
-export function scoreCompetencias(items: readonly ItemCompetencia[]): { score: number; penalizaciones: number } {
-  // Con puntos en alguna, pondera por puntos (y las que no tienen no cuentan);
-  // sin puntos en ninguna, promedio simple. Igual que la malla.
+/** Con puntos en alguna, pesa por puntos (las que no tienen no cuentan); sin puntos en ninguna, todas igual. */
+function pesoDeCompetencia(items: readonly ItemCompetencia[]): (c: ItemCompetencia) => number {
   const conPuntos = items.some((c) => c.puntos > 0);
-  const peso = (c: ItemCompetencia) => (conPuntos ? Math.max(0, c.puntos) : 1);
+  return (c) => (conPuntos ? Math.max(0, c.puntos) : 1);
+}
+
+export function scoreCompetencias(items: readonly ItemCompetencia[]): { score: number; penalizaciones: number } {
+  // Igual que la malla: ponderado por puntos, o promedio simple si no hay.
+  const peso = pesoDeCompetencia(items);
   const total = items.reduce((s, c) => s + peso(c), 0);
   const obtenido = items.reduce((s, c) => s + peso(c) * (c.penalizacion ? 0 : c.valor ?? 0), 0);
   const penalizaciones = items.filter((c) => c.penalizacion).length;
@@ -100,20 +106,27 @@ export interface RubroCalculado {
 
 const redondear = (n: number) => Math.round(n * 100) / 100;
 
+function scoreDeRubro(r: RubroResuelto, adicionales: Readonly<Record<string, number>>): { score: number; penalizaciones: number } {
+  if (r.tipo === 'competencias') return scoreCompetencias(r.competencias ?? []);
+  if (r.tipo === 'actividades') return { score: scoreActividades(r.actividades ?? []), penalizaciones: 0 };
+  return { score: scoreAdicional(adicionales[r.id], r.escala), penalizaciones: 0 };
+}
+
 /**
  * La calificación final con estos rubros. `adicionales` son los valores de
- * los rubros adicionales (por id de rubro), en su escala.
+ * los rubros adicionales (por id de rubro), en su escala; `fijos`, rubros cuyo
+ * score (0–100) se fija entero, sin mirar sus elementos.
  */
 export function calcularPlan(
   rubros: readonly RubroResuelto[],
   adicionales: Readonly<Record<string, number>>,
+  fijos: Readonly<Record<string, number>> = {},
 ): { rubros: RubroCalculado[]; final: number } {
   const calculados = rubros.map((r) => {
-    let score = 0;
-    let penalizaciones = 0;
-    if (r.tipo === 'competencias') ({ score, penalizaciones } = scoreCompetencias(r.competencias ?? []));
-    else if (r.tipo === 'actividades') score = scoreActividades(r.actividades ?? []);
-    else score = scoreAdicional(adicionales[r.id], r.escala);
+    const propio = scoreDeRubro(r, adicionales);
+    const fijo = r.id in fijos;
+    const score = fijo ? recortar(fijos[r.id]) : propio.score;
+    const penalizaciones = fijo ? 0 : propio.penalizaciones;
     return { id: r.id, score: redondear(score), aporte: redondear((score * r.peso) / 100), penalizaciones };
   });
   return { rubros: calculados, final: redondear(calculados.reduce((s, r) => s + r.aporte, 0)) };
@@ -128,4 +141,37 @@ export function aplicarEscenario(rubros: readonly RubroResuelto[], esc: Escenari
     actividades: r.actividades?.map((a) =>
       a.id in esc.actividades ? { ...a, ganado: (a.planeado * esc.actividades[a.id]) / 100 } : { ...a }),
   }));
+}
+
+/** Parte del rubro (0–1) que todavía no tiene calificación. */
+function fraccionPendiente(r: RubroResuelto, reales: Readonly<Record<string, number>>): number {
+  if (r.tipo === 'adicional') return r.id in reales ? 0 : 1;
+  if (r.tipo === 'actividades') return 0;
+  const items = r.competencias ?? [];
+  const peso = pesoDeCompetencia(items);
+  const total = items.reduce((s, c) => s + peso(c), 0);
+  const sinEvaluar = items.filter((c) => c.valor === null && !c.penalizacion).reduce((s, c) => s + peso(c), 0);
+  return total > 0 ? sinEvaluar / total : 0;
+}
+
+/**
+ * Puntos de la final que todavía no tienen calificación: competencias sin
+ * evaluar (su parte del rubro) y adicionales sin capturar. Las actividades
+ * cuentan como calificadas: la plataforma no distingue «0» de «pendiente».
+ */
+export function pesoPendiente(rubros: readonly RubroResuelto[], reales: Readonly<Record<string, number>>): number {
+  return redondear(rubros.reduce((s, r) => s + r.peso * fraccionPendiente(r, reales), 0));
+}
+
+export type Necesario =
+  | { tipo: 'logrado' }
+  | { tipo: 'necesitas'; pct: number }
+  | { tipo: 'imposible'; maximo: number };
+
+/** Qué promedio hace falta en lo pendiente para llegar a `meta`, si lo real va en `final`. */
+export function necesarioParaMeta(final: number, pendiente: number, meta: number): Necesario {
+  if (final >= meta) return { tipo: 'logrado' };
+  const pct = pendiente > 0 ? ((meta - final) / pendiente) * 100 : Infinity;
+  if (pct > 100) return { tipo: 'imposible', maximo: redondear(final + pendiente) };
+  return { tipo: 'necesitas', pct: Math.ceil(pct) };
 }
