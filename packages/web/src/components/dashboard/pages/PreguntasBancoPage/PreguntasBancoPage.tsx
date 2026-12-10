@@ -623,8 +623,8 @@ export default function PreguntasBancoPage() {
 
       <p className={styles.pie}>
         <Icon name="info" size="sm" />
-        Para usarlas en un grupo, enciende <strong>Preguntas</strong> en esta materia desde
-        Grupos → Asignaciones.
+        Para usarlas en un grupo, enciende <strong>Entrevistas TC2007B</strong> en esta materia desde
+        Grupos → Configurar materias y herramientas.
       </p>
     </div>
   );

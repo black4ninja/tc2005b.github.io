@@ -1,5 +1,8 @@
 import Parse from 'parse/node';
-import { moduloHabilitado, type ModuloContenido } from '../models/modulos-contenido.js';
+import {
+  moduloHabilitado, herramientasDelGrupo, esHerramientaGrupo,
+  type ModuloContenido, type HerramientaGrupo,
+} from '../models/modulos-contenido.js';
 
 /**
  * Resolución de "qué le toca a un grupo" a partir de sus colecciones.
@@ -115,9 +118,40 @@ export async function plantillasDeGrupo(grupoId: string): Promise<PlantillasDeGr
  * antes no lo miraban: el ítem salía en el menú y la URL respondía aunque el
  * módulo estuviera apagado.
  */
-export async function moduloActivoEnGrupo(grupoId: string, modulo: ModuloContenido): Promise<boolean> {
+export async function moduloActivoEnGrupo(
+  grupoId: string,
+  modulo: ModuloContenido | HerramientaGrupo,
+): Promise<boolean> {
+  // Scrum, Happiness Door y Entrevistas son del grupo, no de una materia.
+  if (esHerramientaGrupo(modulo)) {
+    return (await herramientasDeGrupo(grupoId)).includes(modulo);
+  }
   const colecciones = await coleccionesDeGrupo(grupoId, modulo);
   return colecciones.length > 0;
+}
+
+/** Herramientas encendidas en el grupo (vacío si no existe). */
+export async function herramientasDeGrupo(grupoId: string): Promise<HerramientaGrupo[]> {
+  const query = new Parse.Query('Grupo');
+  query.equalTo('exists' as any, true as any);
+  try {
+    const grupo = await query.get(grupoId, { useMasterKey: true });
+    return herramientasDeGrupoObj(grupo);
+  } catch {
+    return [];
+  }
+}
+
+/** Igual, con el grupo ya leído. No necesita el include de colecciones. */
+export function herramientasDeGrupoObj(grupo: Parse.Object): HerramientaGrupo[] {
+  const ids = ((grupo.get('colecciones') ?? []) as Parse.Object[])
+    .filter((c) => c && c.get('exists') !== false)
+    .map((c) => c.id!);
+  return herramientasDelGrupo(
+    grupo.get('herramientas'),
+    ids,
+    grupo.get('modulosDeshabilitados') as Record<string, string[]> | undefined,
+  );
 }
 
 /**

@@ -113,3 +113,48 @@ export function modulosDelPermiso(guardados: unknown): ModuloIndividual[] {
   if (!Array.isArray(guardados)) return ['documentacion'];
   return MODULOS_INDIVIDUALES.filter((m) => guardados.includes(m));
 }
+
+/* ------------------------------------------------------------------ */
+/*  Herramientas del GRUPO                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Lo que un grupo usa SIN sacar nada de una materia: su tablero, su agenda,
+ * sus equipos. Antes Scrum y Happiness Door colgaban de una colección como si
+ * fueran contenido, y para dárselos a un grupo había que entrar a una materia y
+ * encenderlos «ahí» — y un grupo sin materia no podía tenerlos. Entrevistas
+ * (por equipo, TC2005B) ni siquiera tenía interruptor: salía en todos.
+ *
+ * Se guardan en `Grupo.herramientas` como lista de lo ENCENDIDO, sin defaults
+ * cruzados. Un grupo que todavía no tiene el campo se lee como antes (ver
+ * `herramientasDelGrupo`), así que no hace falta migrar nada para desplegar.
+ */
+export const HERRAMIENTAS_GRUPO = ['entrevistas', 'scrum', 'happiness'] as const;
+export type HerramientaGrupo = (typeof HERRAMIENTAS_GRUPO)[number];
+
+export function esHerramientaGrupo(v: unknown): v is HerramientaGrupo {
+  return typeof v === 'string' && (HERRAMIENTAS_GRUPO as readonly string[]).includes(v);
+}
+
+/**
+ * Herramientas encendidas en un grupo. Puro, para poder probarlo sin Parse.
+ *
+ * - Con `Grupo.herramientas` guardado (una lista, aunque esté vacía): eso, tal cual.
+ * - Sin el campo —grupos configurados antes de que existiera—, lo de siempre:
+ *   Scrum y Happiness Door si alguna de sus colecciones los tiene encendidos, y
+ *   Entrevistas siempre, que es como se comportaba.
+ */
+export function herramientasDelGrupo(
+  guardadas: unknown,
+  coleccionIds: readonly string[],
+  modulosDeshabilitados: Record<string, string[]> | undefined,
+): HerramientaGrupo[] {
+  if (Array.isArray(guardadas)) {
+    return HERRAMIENTAS_GRUPO.filter((h) => guardadas.includes(h));
+  }
+  return HERRAMIENTAS_GRUPO.filter((h) =>
+    h === 'entrevistas'
+      ? true
+      : coleccionIds.some((id) => moduloHabilitado(modulosDeshabilitados, id, h)),
+  );
+}

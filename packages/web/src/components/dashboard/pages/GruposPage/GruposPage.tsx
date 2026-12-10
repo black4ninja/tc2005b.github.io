@@ -6,7 +6,7 @@ import { useAuth } from '../../../../context/AuthContext';
 import AdminTable from '../../organisms/AdminTable/AdminTable';
 import Modal from '../../atoms/Modal/Modal';
 import GrupoForm, { type AdminRef, type HorarioClase } from '../../organisms/GrupoForm/GrupoForm';
-import AsignacionesModal, { type Asignacion } from '../../organisms/AsignacionesModal/AsignacionesModal';
+import ConfigurarGrupoModal, { type Asignacion } from '../../organisms/ConfigurarGrupoModal/ConfigurarGrupoModal';
 import CategoriasGrupoModal from '../../organisms/CategoriasGrupoModal/CategoriasGrupoModal';
 import NombreGrupo, { type CategoriaRef } from '../../atoms/NombreGrupo/NombreGrupo';
 import DashButton from '../../atoms/DashButton/DashButton';
@@ -26,6 +26,8 @@ interface GrupoData {
   colecciones?: ColeccionRef[];
   admins?: AdminRef[];
   modulosDeshabilitados?: Record<string, string[]>;
+  /** Herramientas del grupo encendidas (Entrevistas TC2005B, Scrum, Happiness). */
+  herramientas?: string[];
   urlAgendaEntrevistas?: string | null;
   /** Campos del perfil que este grupo NO pide (vacío = los pide todos). */
   camposPerfilDeshabilitados?: string[];
@@ -223,17 +225,17 @@ export default function GruposPage() {
     }
   }
 
-  async function handleSaveAsignaciones(asignaciones: Asignacion[]) {
+  async function handleSaveAsignaciones(asignaciones: Asignacion[], herramientas: string[]) {
     if (!asignGrupo) return;
     setSavingAsign(true);
     setError('');
     try {
       const res = await fetch(`${API_BASE}/admin/grupos/${asignGrupo.id}/asignaciones`, {
-        method: 'PUT', headers, body: JSON.stringify({ asignaciones }),
+        method: 'PUT', headers, body: JSON.stringify({ asignaciones, herramientas }),
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Error al guardar las asignaciones');
+        throw new Error(err.message || 'Error al guardar la configuración');
       }
       setAsignGrupo(null);
       await fetchGrupos();
@@ -387,7 +389,7 @@ export default function GruposPage() {
     return [
       { label: 'Ver', icon: 'visibility', onClick: () => navigate(`/admin/grupos/${grupo.id}`) },
       { label: 'Editar', icon: 'edit', onClick: () => openEdit(grupo) },
-      { label: 'Asignaciones', icon: 'library_books', onClick: () => setAsignGrupo(grupo) },
+      { label: 'Configurar materias y herramientas', icon: 'tune', onClick: () => setAsignGrupo(grupo) },
       {
         label: grupo.active ? 'Desactivar' : 'Activar',
         icon: grupo.active ? 'toggle_off' : 'toggle_on',
@@ -520,7 +522,7 @@ export default function GruposPage() {
         }}
       />
 
-      <AsignacionesModal
+      <ConfigurarGrupoModal
         isOpen={asignGrupo !== null}
         grupo={asignGrupo}
         colecciones={colecciones}

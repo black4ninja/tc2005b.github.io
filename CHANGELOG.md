@@ -8,6 +8,27 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Herramientas del grupo.** Actividad de Scrum, Happiness Door y Entrevistas
+  TC2005B ya no cuelgan de una materia: se encienden en el grupo
+  (`Grupo.herramientas`) y funcionan aunque el grupo no tenga materia.
+  Entrevistas TC2005B antes salía siempre; ahora tiene su interruptor. Los
+  grupos configurados antes se leen como siempre (Scrum/Happiness si alguna de
+  sus materias los tenía, Entrevistas encendida) hasta que se guardan con la
+  ventana nueva, así que no hace falta migrar la base.
+
+### Changed
+- **«Asignaciones» pasa a «Configurar materias y herramientas»**, en tres
+  pasos: 1) materias del grupo y qué comparte cada una, 2) de qué materia salen
+  las competencias (una sola opción, en vez de casillas que se apagaban solas en
+  otras materias) y 3) herramientas del grupo. Cada opción dice qué hace y quién
+  la ve («Profesor y alumnos» o «Solo profesor»), y qué hace cada parte cuando la usan distinto, avisa de cambios sin guardar y
+  pide confirmación antes de descartarlos. Interruptores accesibles
+  (`role="switch"`, estado también en texto, áreas de 44 px, foco visible).
+- **«Preguntas» se llama ahora «Entrevistas TC2007B»** en el menú del grupo, en
+  su página y en la configuración; la de equipos es «Entrevistas TC2005B».
+- **Ventana modal accesible** (todas las del panel): se anuncia como diálogo con
+  su título, el foco entra al abrir, no se escapa con Tab y vuelve al cerrar; el
+  botón de cerrar tiene nombre.
 - **Restaurar un grupo eliminado.** En la lista de grupos, los eliminados
   tienen la acción «Restaurar (inactivo)» (solo administradores). El grupo
   vuelve con todo lo que tenía, pero inactivo: el staff puede abrirlo para

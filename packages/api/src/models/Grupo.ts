@@ -1,6 +1,7 @@
 import Parse from 'parse/node';
 import { BaseModel } from './BaseModel.js';
 import { COLOR_POR_DEFECTO } from './CategoriaGrupo.js';
+import { herramientasDelGrupo } from './modulos-contenido.js';
 import { categoriaSafeJSON } from '../services/categoria-grupo.service.js';
 import type { HorarioClase } from '../services/agenda-staff.js';
 
@@ -117,6 +118,15 @@ export class Grupo extends BaseModel {
   getModulosDeshabilitados(): Record<string, string[]> {
     return this.get('modulosDeshabilitados') ?? {};
   }
+  /** Lista guardada tal cual; `undefined` = grupo configurado antes del campo. */
+  getHerramientasGuardadas(): string[] | undefined {
+    return this.get('herramientas');
+  }
+
+  setHerramientas(lista: string[]): void {
+    this.set('herramientas', lista);
+  }
+
   setModulosDeshabilitados(mapa: Record<string, string[]>): void {
     this.set('modulosDeshabilitados', mapa);
   }
@@ -214,6 +224,13 @@ export class Grupo extends BaseModel {
       // Módulos apagados por colección (para que la UI y el sidebar sepan qué está
       // habilitado). Vacío = todo habilitado.
       modulosDeshabilitados: this.getModulosDeshabilitados(),
+      // Herramientas del grupo ya resueltas (con el legado aplicado): la UI no
+      // tiene que saber cómo se leía antes.
+      herramientas: herramientasDelGrupo(
+        this.getHerramientasGuardadas(),
+        this.getColecciones().filter((c) => c && c.get('exists') !== false).map((c) => c.id!),
+        this.getModulosDeshabilitados(),
+      ),
       preguntasDuracionSegundos: this.getPreguntasDuracionSegundos() ?? null,
       preguntasManualUrl: this.getPreguntasManualUrl(),
       // Campos del perfil que este grupo NO pide (vacío = los pide todos).

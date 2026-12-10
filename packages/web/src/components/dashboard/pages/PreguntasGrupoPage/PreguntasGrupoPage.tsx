@@ -1734,10 +1734,10 @@ export default function PreguntasGrupoPage() {
   if (!habilitado) {
     return (
       <div className={styles.page}>
-        <h1 className={styles.pageTitle}>Preguntas</h1>
+        <h1 className={styles.pageTitle}>Entrevistas TC2007B</h1>
         <div className={styles.apagado}>
           <Icon name="quiz" size="lg" />
-          <p>Ninguna materia de este grupo tiene el módulo <strong>Preguntas</strong> encendido.</p>
+          <p>Ninguna materia de este grupo tiene el módulo <strong>Entrevistas TC2007B</strong> encendido.</p>
           <p className={styles.hint}>
             Se enciende en <Link to="/admin/grupos">Grupos → Asignaciones</Link>, dentro de la materia
             que se evalúa. El banco se llena en Contenidos → la materia → Preguntas.
@@ -1751,7 +1751,7 @@ export default function PreguntasGrupoPage() {
     <div className={`${styles.page} ${mando && (vista === 'agenda' || vista === 'alumnos') ? styles.pageConMando : ''}`}>
       <div className={styles.header}>
         <div>
-          <h1 className={styles.pageTitle}>Preguntas</h1>
+          <h1 className={styles.pageTitle}>Entrevistas TC2007B</h1>
           <p className={styles.subtitulo}>
             Una pregunta por competencia e intento: cada competencia admite hasta {MAX_INTENTOS}{' '}
             entrevistas. Los alumnos no ven nada de esto y no afecta a su calificación.

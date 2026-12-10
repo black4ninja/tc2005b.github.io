@@ -303,7 +303,7 @@ export default function EntrevistasPage() {
 
   return (
     <div className={styles.page}>
-      <h1 className={styles.pageTitle}>Entrevistas</h1>
+      <h1 className={styles.pageTitle}>Entrevistas TC2005B</h1>
 
       {error && <div className={styles.error}>{error}</div>}
 
