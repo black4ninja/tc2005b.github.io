@@ -34,3 +34,9 @@
     min-height: 44px;
   }
 }
+
+/* Deshabilitado se tiene que VER deshabilitado: antes era idéntico al activo. */
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

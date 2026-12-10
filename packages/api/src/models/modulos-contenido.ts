@@ -28,6 +28,9 @@ export const MODULOS_CONTENIDO = [
   'preguntas',
   'scrum',
   'happiness',
+  // Calculadora de calificación: default ENCENDIDO, como el wiki. Sin plan
+  // configurado en la materia no se le enseña a nadie.
+  'calculadora',
 ] as const;
 
 export type ModuloContenido = (typeof MODULOS_CONTENIDO)[number];

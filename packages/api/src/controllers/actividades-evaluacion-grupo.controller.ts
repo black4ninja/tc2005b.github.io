@@ -405,6 +405,8 @@ export async function copiarPlantilla(req: Request, res: Response): Promise<void
       copy.setSemanaPlaneada(original.get('semanaPlaneada') ?? 0);
       copy.setOrden(original.get('orden') ?? 0);
       copy.setGrupo(grupoPointer);
+      // De qué plantilla salió: la calculadora de la materia la reconoce así.
+      copy.set('plantilla', original);
       return copy;
     });
 

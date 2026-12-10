@@ -32,6 +32,7 @@ const MODULOS: { key: string; label: string; icon: string; familia: string; ruta
   { key: 'ejercicios', label: 'Ejercicios', icon: 'terminal', familia: 'practica', ruta: (id) => `/admin/contenidos/${id}/ejercicios` },
   { key: 'diagramas', label: 'Diagramas', icon: 'schema', familia: 'practica', ruta: (id) => `/admin/contenidos/${id}/diagramas` },
   { key: 'preguntas', label: 'Preguntas', icon: 'quiz', familia: 'practica', ruta: (id) => `/admin/contenidos/${id}/preguntas` },
+  { key: 'calculadora', label: 'Calculadora', icon: 'calculate', familia: 'evaluacion', ruta: (id) => `/admin/contenidos/${id}/calculadora` },
 ];
 
 /** Admin del CMS "Contenidos": las colecciones y sus módulos (design §5.1). */

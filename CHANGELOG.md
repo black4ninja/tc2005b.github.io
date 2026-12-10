@@ -8,6 +8,29 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Calculadora de calificación** (módulo de materia, encendido por default
+  como el wiki). En Contenidos → materia → **Calculadora** se arma el plan:
+  rubros que suman 100 % y salen de **competencias** o **actividades** de la
+  plataforma (eligiendo cuáles) o son **adicionales** (lo que no está en la
+  plataforma, como un examen de Canvas, con su escala). Suma de pesos en vivo,
+  cambios sin guardar y validación antes de enviar.
+  - **Alumno** (`/alumno/grupos/:grupoId/calculadora`): «Real hoy» y «Mi
+    escenario» lado a lado, por rubro y por elemento. Lo real sale de la
+    plataforma con el mismo criterio que la malla (lo no evaluado cuenta 0, la
+    sanción resta 30 al rubro); los adicionales los escribe él. En el escenario
+    prueba niveles, porcentajes y valores y ve al instante a qué puede aspirar
+    (↑ +6.2 pts), sin tocar lo real. Lo que escribe se guarda solo en su
+    navegador.
+  - **Profesor** (`/admin/grupos/:id/calculadora`): la misma calculadora
+    eligiendo a un alumno, con sus valores reales y sin guardar nada.
+  - Accesible (WCAG 2.2 AA): etiquetas en cada control, resultado anunciado,
+    diferencias con flecha y texto, el resumen fijo no tapa el foco y en
+    celular cada elemento es una tarjeta.
+  - Las actividades copiadas a un grupo guardan su plantilla de origen; en las
+    copias anteriores se reconocen por nombre.
+
+### Changed
+- Los botones deshabilitados del panel se ven atenuados.
 - **Estudiante de prueba («Ver como estudiante», como en Canvas).** Dentro de
   cualquier grupo, el botón «Ver como estudiante» de la cabecera crea (si
   falta) el estudiante de prueba del profesor en ese grupo —uno por profesor y

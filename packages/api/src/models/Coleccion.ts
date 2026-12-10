@@ -1,3 +1,4 @@
+import { planDe, type PlanCalculadora } from './calculadora.js';
 import Parse from 'parse/node';
 import { BaseModel } from './BaseModel.js';
 import { categoriaSafeJSON } from '../services/categoria-grupo.service.js';
@@ -123,6 +124,15 @@ export class Coleccion extends BaseModel {
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };
+  }
+
+  /** Plan de la calculadora de calificación (ver `models/calculadora.ts`). */
+  getCalculadora(): PlanCalculadora {
+    return planDe(this);
+  }
+
+  setCalculadora(plan: PlanCalculadora): void {
+    this.set('calculadora', plan);
   }
 }
 

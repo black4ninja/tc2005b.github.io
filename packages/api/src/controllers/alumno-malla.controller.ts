@@ -11,6 +11,7 @@ import { GrupoAlumno } from '../models/GrupoAlumno.js';
 import { validarPerfil } from '../models/campos-perfil.js';
 import { getVinculoConGrupoActivo, olvidarGruposDeAlumno } from '../services/grupo-alumno.service.js';
 import { coleccionesDeGrupo, moduloActivoEnGrupo, coleccionesDeGrupoPorModulo, herramientasDeGrupo } from '../services/grupo-colecciones.service.js';
+import { grupoTieneCalculadora } from '../services/calculadora.service.js';
 import { getColeccionesPermitidas, coleccionesPorPermisoIndividual } from '../services/contenidos.service.js';
 import { coleccionesConEjerciciosPublicados } from '../services/ejercicios-alumno.service.js';
 import { coleccionesConDiagramasPublicados } from '../services/diagramas-alumno.service.js';
@@ -444,12 +445,13 @@ export async function getMyMenu(req: Request, res: Response): Promise<void> {
     // Los dos módulos salen de UNA lectura del grupo: preguntarlos por separado
     // traía el mismo grupo con sus colecciones dos veces.
     const [
-      porModulo, herramientas, permitidas, wikisDelGrupo, ejerciciosDelAlumno, diagramasDelAlumno, ejerciciosPropios, diagramasPropios,
+      porModulo, herramientas, conCalculadora, permitidas, wikisDelGrupo, ejerciciosDelAlumno, diagramasDelAlumno, ejerciciosPropios, diagramasPropios,
     ] = await Promise.all([
       coleccionesDeGrupoPorModulo(grupoPointer.id, [
         'competencias', 'actividades', 'preguntas', 'ejercicios', 'diagramas',
       ]),
       herramientasDeGrupo(grupoPointer.id),
+      grupoTieneCalculadora(grupoPointer.id),
       getColeccionesPermitidas(user),
       coleccionesDeGrupo(grupoPointer.id, 'documentacion'),
       coleccionesConEjerciciosPublicados(user),
@@ -461,6 +463,8 @@ export async function getMyMenu(req: Request, res: Response): Promise<void> {
     // Scrum y Happiness Door son herramientas del grupo, no de una materia.
     modulos.scrum = herramientas.includes('scrum');
     modulos.happiness = herramientas.includes('happiness');
+    // La calculadora solo sale si alguna materia del grupo tiene plan.
+    modulos.calculadora = conCalculadora;
     // Ejercicios y Diagramas se resuelven contra TODOS los grupos del alumno: el
     // menú de este grupo se queda con las colecciones que lo tienen encendido
     // AQUÍ. Sin el filtro, un alumno con otro grupo que sí los usa los veía
