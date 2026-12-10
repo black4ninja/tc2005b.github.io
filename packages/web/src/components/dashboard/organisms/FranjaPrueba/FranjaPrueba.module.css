@@ -1,0 +1,93 @@
+/*
+ * Fija abajo y a todo lo ancho: se ve en cualquier pantalla del alumno sin
+ * tapar la cabecera. Colores de «aviso» con contraste AA en ambos temas.
+ */
+.franja {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  background: var(--estado-aviso-bg);
+  border-top: 2px solid var(--estado-aviso-border);
+  color: var(--estado-aviso-color);
+  box-shadow: var(--shadow-lg);
+}
+
+.icono {
+  font-size: 22px;
+  flex: none;
+}
+
+.texto {
+  margin: 0;
+  flex: 1 1 260px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.nota {
+  opacity: 0.9;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--estado-aviso-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.boton .material-icons,
+.boton :global(.material-icons) {
+  font-size: 18px;
+}
+
+.boton:hover:not(:disabled) {
+  background: var(--bg-card);
+}
+
+.boton:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.salir {
+  background: var(--bg-card);
+}
+
+@media (max-width: 640px) {
+  .franja {
+    padding: 10px 16px;
+  }
+
+  .acciones,
+  .boton {
+    flex: 1;
+    justify-content: center;
+  }
+}

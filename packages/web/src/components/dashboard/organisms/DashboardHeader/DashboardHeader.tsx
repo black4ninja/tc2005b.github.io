@@ -7,7 +7,10 @@ import { useDiagramasNav } from '../../../../context/DiagramasNavContext';
 import { useEjerciciosNav } from '../../../../context/EjerciciosNavContext';
 import styles from './DashboardHeader.module.css';
 import type { DashboardRole } from '../../../../types/dashboard';
-import { Link } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { rutaPostLogin } from '../../../../utils/postLogin';
+import { avisar } from '../../../../utils/dialogos';
 
 interface DashboardHeaderProps {
   role: DashboardRole;
@@ -54,8 +57,58 @@ function ProgresoModulo() {
   );
 }
 
+/** Id del grupo abierto en el panel del profesor, si lo hay. */
+function grupoDeLaRuta(pathname: string): string | null {
+  return /^\/admin\/grupos\/([A-Za-z0-9]{10})(?:\/|$)/.exec(pathname)?.[1] ?? null;
+}
+
+/**
+ * «Ver como estudiante» (como el Student View de Canvas): entra al grupo
+ * abierto con el estudiante de prueba del profesor. Solo dentro de un grupo:
+ * el estudiante de prueba es de un grupo concreto.
+ */
+function VerComoEstudiante({ grupoId }: { grupoId: string }) {
+  const { sessionToken, entrarComoPrueba } = useAuth();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [entrando, setEntrando] = useState(false);
+
+  async function entrar() {
+    setEntrando(true);
+    try {
+      const res = await fetch(`/api/admin/grupos/${grupoId}/estudiante-prueba/entrar`, {
+        method: 'POST',
+        headers: { 'x-session-token': sessionToken ?? '' },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.message || 'No se pudo abrir la vista de estudiante');
+      await entrarComoPrueba(json.sessionToken, json.user, pathname);
+      navigate(rutaPostLogin(json.user), { replace: true });
+    } catch (err: any) {
+      setEntrando(false);
+      await avisar({ titulo: 'No se abrió la vista de estudiante', texto: err.message, icono: 'error' });
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className={styles.agenda}
+      onClick={entrar}
+      disabled={entrando}
+      aria-label="Ver como estudiante"
+      title="Ver este grupo como lo ve un alumno, con tu estudiante de prueba"
+    >
+      <Icon name="visibility" size="sm" />
+      <span className={styles.agendaTexto}>{entrando ? 'Entrando…' : 'Ver como estudiante'}</span>
+    </button>
+  );
+}
+
 export default function DashboardHeader({ role, collapsed, onToggleSidebar }: DashboardHeaderProps) {
   const { user } = useAuth();
+  const { pathname } = useLocation();
+  const grupoAbierto = role !== 'alumno' ? grupoDeLaRuta(pathname) : null;
   const esMovil = useEsMovil();
   const profileName = user?.email || '';
   // Al alumno no se le pone etiqueta: es el caso común y no le dice nada. El rol
@@ -83,6 +136,7 @@ export default function DashboardHeader({ role, collapsed, onToggleSidebar }: Da
         {/* La agenda junta TODOS los grupos, así que no cabe en el sidebar del
             profesor, que es siempre el de un grupo. Aquí está a la vista en
             cualquier pantalla, sea cual sea el grupo abierto. */}
+        {profileRole && grupoAbierto && <VerComoEstudiante grupoId={grupoAbierto} />}
         {profileRole && (
           <Link to="/admin/agenda" className={styles.agenda} aria-label="Mi agenda" title="Mi agenda">
             <Icon name="calendar_month" size="sm" />

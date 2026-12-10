@@ -131,3 +131,21 @@
     display: none;
   }
 }
+
+button.agenda {
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.agenda:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.agenda:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}

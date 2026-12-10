@@ -38,6 +38,8 @@ interface AlumnoData {
   compromiso: string;
   situacionesEspeciales: string;
   perfilCompleto: boolean;
+  /** Estudiante de prueba de algún profesor: se marca y no cuenta en reportes. */
+  esPrueba?: boolean;
 }
 
 interface GrupoInfo {
@@ -285,7 +287,10 @@ export default function GrupoDetailPage() {
 
       if (!alumnosRes.ok) throw new Error('Error al cargar alumnos');
       const data = await alumnosRes.json();
-      setAlumnos(data.alumnos);
+      // Los estudiantes de prueba, al final: son herramienta del profesor, no clase.
+      setAlumnos([...data.alumnos].sort(
+        (a: AlumnoData, b: AlumnoData) => Number(!!a.esPrueba) - Number(!!b.esPrueba),
+      ));
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -559,8 +564,8 @@ export default function GrupoDetailPage() {
 
   async function handleExportMallasGrupo() {
     if (!id) return;
-    // Respeta el filtro de equipo activo; sólo alumnos activos.
-    const targets = filteredAlumnos.filter((a) => a.active);
+    // Respeta el filtro de equipo activo; sólo alumnos activos y reales.
+    const targets = filteredAlumnos.filter((a) => a.active && !a.esPrueba);
     if (targets.length === 0) {
       setToast('No hay alumnos activos para exportar');
       setTimeout(() => setToast(''), 3000);
@@ -710,7 +715,19 @@ export default function GrupoDetailPage() {
   const pideRepositorio = !(grupo?.camposPerfilDeshabilitados ?? []).includes('repositorioIndividual');
 
   const columns = [
-    columnHelper.accessor('name', { header: 'Nombre' }),
+    columnHelper.accessor('name', {
+      header: 'Nombre',
+      cell: (info) => (
+        <>
+          {info.getValue()}
+          {info.row.original.esPrueba && (
+            <span className={styles.badgePrueba} title="Estudiante de prueba: los alumnos no lo ven y no cuenta en reportes">
+              Prueba
+            </span>
+          )}
+        </>
+      ),
+    }),
     columnHelper.accessor('email', {
       header: 'Correo',
       cell: (info) => (
@@ -1008,7 +1025,7 @@ export default function GrupoDetailPage() {
             </div>
           )}
           {vista === 'competencias' && id ? (
-            <ResumenCompetencias grupoId={id} alumnos={filteredAlumnos} />
+            <ResumenCompetencias grupoId={id} alumnos={filteredAlumnos.filter((a) => !a.esPrueba)} />
           ) : (
           <AdminTable
             title="Alumnos del grupo"
