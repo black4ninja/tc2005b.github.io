@@ -144,3 +144,39 @@ export async function grupoTieneCalculadora(grupoId: string): Promise<boolean> {
   const colecciones = await coleccionesDeGrupo(grupoId, 'calculadora');
   return colecciones.some((c) => planDe(c).rubros.length > 0);
 }
+
+export interface PlanParaCopiar {
+  coleccion: { id: string; clave: string; nombre: string };
+  rubros: (Omit<RubroCalculadora, 'ids'> & { elementos?: { id: string; nombre: string }[] })[];
+}
+
+/**
+ * Los planes de las OTRAS materias, para copiar uno. Cada elemento va con su
+ * nombre: quien copia lo empareja con los de su materia por nombre.
+ */
+export async function planesParaCopiar(exceptoId: string): Promise<PlanParaCopiar[]> {
+  const q = new Parse.Query('Coleccion');
+  q.equalTo('exists' as any, true as any);
+  q.exists('calculadora' as any);
+  q.notEqualTo('objectId' as any, exceptoId as any);
+  q.limit(200);
+  const conPlan = (await q.find(M)).filter((c) => planDe(c).rubros.length > 0);
+  const rubros = conPlan.flatMap((c) => planDe(c).rubros);
+  const idsDe = (tipo: string) => [...new Set(rubros.filter((r) => r.tipo === tipo).flatMap((r) => r.ids ?? []))];
+  const [competencias, actividades] = await Promise.all([
+    porIds('Competencia', idsDe('competencias')),
+    porIds('ActividadEvaluacion', idsDe('actividades')),
+  ]);
+  const nombre = (o: Parse.Object) => o.get('competencia') ?? o.get('nombre') ?? '';
+  const catalogo = { competencias, actividades } as Record<string, Map<string, Parse.Object>>;
+  return conPlan.map((c) => ({
+    coleccion: { id: c.id!, clave: c.get('clave') ?? '', nombre: c.get('nombre') ?? '' },
+    rubros: planDe(c).rubros.map(({ ids = [], ...r }) => (r.tipo === 'adicional' ? r : {
+      ...r,
+      elementos: ids.flatMap((id) => {
+        const o = catalogo[r.tipo].get(id);
+        return o ? [{ id, nombre: nombre(o) }] : [];
+      }),
+    })),
+  }));
+}

@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import Parse from 'parse/node';
 import { normalizarPlanCalculadora, planDe } from '../models/calculadora.js';
-import { calculadoraDelAlumno } from '../services/calculadora.service.js';
+import { calculadoraDelAlumno, planesParaCopiar } from '../services/calculadora.service.js';
 import { getVinculoConGrupoActivo, findGrupoAlumnoLink } from '../services/grupo-alumno.service.js';
 
 const M = { useMasterKey: true } as const;
@@ -47,6 +47,15 @@ export async function getPlanCalculadora(req: Request, res: Response): Promise<v
     });
   } catch {
     res.status(500).json({ status: 'error', message: 'Error al leer la calculadora' });
+  }
+}
+
+/** GET /admin/colecciones/:id/calculadora/copiables — planes de las otras materias. */
+export async function getPlanesCopiables(req: Request, res: Response): Promise<void> {
+  try {
+    res.json({ status: 'ok', planes: await planesParaCopiar(req.params.id) });
+  } catch {
+    res.status(500).json({ status: 'error', message: 'Error al leer los planes' });
   }
 }
 
