@@ -155,7 +155,6 @@ function CopiarPlan({ id, token, opciones, hayRubros, onCopiar }: {
   id: string; token: string; opciones: Opciones; hayRubros: boolean;
   onCopiar: (rubros: Rubro[], aviso: string) => void;
 }) {
-  const campo = useId();
   const [abierto, setAbierto] = useState(false);
   const [elegida, setElegida] = useState('');
   const { planes, error } = usePlanesCopiables(id, token, abierto);
@@ -184,27 +183,51 @@ function CopiarPlan({ id, token, opciones, hayRubros, onCopiar }: {
   }
   return (
     <div className={`${styles.copiar} ${styles.copiarAbierto}`}>
-      {error && <p className={styles.error} role="alert">{error}</p>}
-      {planes === null && !error && <p className={styles.vacio}>Buscando planes…</p>}
-      {planes?.length === 0 && <p className={styles.vacio}>Ninguna otra materia tiene plan todavía.</p>}
-      {!!planes?.length && (
-        <div className={styles.copiarFila}>
-          <label className={styles.campo} htmlFor={campo}>
-            <span>Materia de la que copiar</span>
-            <select id={campo} className={styles.input} value={elegida} onChange={(e) => setElegida(e.target.value)}>
-              <option value="">Elige una materia…</option>
-              {planes.map((p) => (
-                <option key={p.coleccion.id} value={p.coleccion.id}>
-                  {nombreMateria(p.coleccion)} · {p.rubros.length} rubros
-                </option>
-              ))}
-            </select>
-          </label>
-          <DashButton onClick={copiar} disabled={!elegida}>Copiar</DashButton>
-        </div>
-      )}
+      <EstadoPlanes planes={planes} error={error} />
+      {!!planes?.length && <ElegirPlan planes={planes} elegida={elegida} onElegir={setElegida} onCopiar={copiar} />}
       <button type="button" className={styles.enlace} onClick={() => setAbierto(false)}>Cancelar</button>
     </div>
+  );
+}
+
+function EstadoPlanes({ planes, error }: { planes: PlanCopiable[] | null; error: string }) {
+  if (error) return <p className={styles.error} role="alert">{error}</p>;
+  if (planes === null) return <p className={styles.vacio}>Buscando planes…</p>;
+  if (planes.length === 0) return <p className={styles.vacio}>Ninguna otra materia tiene plan todavía.</p>;
+  return null;
+}
+
+function ElegirPlan({ planes, elegida, onElegir, onCopiar }: {
+  planes: PlanCopiable[]; elegida: string; onElegir: (id: string) => void; onCopiar: () => void;
+}) {
+  const campo = useId();
+  return (
+    <div className={styles.copiarFila}>
+      <label className={styles.campo} htmlFor={campo}>
+        <span>Materia de la que copiar</span>
+        <select id={campo} className={styles.input} value={elegida} onChange={(e) => onElegir(e.target.value)}>
+          <option value="">Elige una materia…</option>
+          {planes.map((p) => (
+            <option key={p.coleccion.id} value={p.coleccion.id}>{nombreMateria(p.coleccion)} · {p.rubros.length} rubros</option>
+          ))}
+        </select>
+      </label>
+      <DashButton onClick={onCopiar} disabled={!elegida}>Copiar</DashButton>
+    </div>
+  );
+}
+
+/** El botón de copiar y, tras copiar, el aviso de lo que no se encontró. */
+function Copia({ id, token, opciones, rubros, onCopiar }: {
+  id: string; token: string; opciones: Opciones; rubros: Rubro[]; onCopiar: (r: Rubro[]) => void;
+}) {
+  const [nota, setNota] = useState('');
+  return (
+    <>
+      <CopiarPlan id={id} token={token} opciones={opciones} hayRubros={rubros.length > 0}
+        onCopiar={(r, texto) => { onCopiar(r); setNota(texto); }} />
+      {nota && <p className={styles.notaCopia} role="status"><Icon name="info" size="sm" /> {nota}</p>}
+    </>
   );
 }
 
@@ -438,7 +461,6 @@ export default function CalculadoraConfigPage() {
   const { rubros, setRubros } = plan;
   const problema = useMemo(() => problemaDelPlan(rubros), [rubros]);
   const pie = textoDelPie({ problema, hayCambios: plan.hayCambios, aviso: plan.aviso });
-  const [notaCopia, setNotaCopia] = useState('');
 
   function cambiar(i: number, r: Rubro) {
     setRubros((prev) => prev.map((x, j) => (j === i ? r : x)));
@@ -484,11 +506,7 @@ export default function CalculadoraConfigPage() {
       {plan.cargando && <p>Cargando…</p>}
       {plan.error && <div className={styles.error} role="alert">{plan.error}</div>}
 
-      {!plan.cargando && (
-        <CopiarPlan id={id} token={sessionToken ?? ''} opciones={plan.opciones} hayRubros={rubros.length > 0}
-          onCopiar={(r, texto) => { setRubros(r); setNotaCopia(texto); }} />
-      )}
-      {notaCopia && <p className={styles.notaCopia} role="status"><Icon name="info" size="sm" /> {notaCopia}</p>}
+      {!plan.cargando && <Copia id={id} token={sessionToken ?? ''} opciones={plan.opciones} rubros={rubros} onCopiar={setRubros} />}
       {!plan.cargando && <Editor plan={plan} problema={problema} pie={pie} onCambiar={cambiar} onMover={mover} onQuitar={quitar} onAgregar={agregar} />}
     </div>
   );

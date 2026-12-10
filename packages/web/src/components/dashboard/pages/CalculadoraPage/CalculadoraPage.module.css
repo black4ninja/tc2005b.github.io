@@ -61,7 +61,7 @@
 }
 .control:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
 /* Que el resumen fijo no tape el campo que recibe el foco (WCAG 2.4.11). */
-.rubro .control { scroll-margin-top: 240px; }
+.rubro .control, .rubroBoton { scroll-margin-top: calc(var(--dashboard-header-height, 64px) + 190px); }
 
 .conSufijo { display: flex; align-items: center; gap: 6px; color: var(--text-primary); }
 
@@ -82,31 +82,24 @@
 .materiaTabActiva { background: var(--dash-primary); border-color: var(--dash-primary); color: var(--dash-primary-contraste); }
 .materiaTab:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
 
-/* ---------- Resumen ---------- */
+/* ---------- Banda fija: resultados + mapa ----------
+ * Pegada al encabezado del panel y OPACA (fondo de la página a todo lo ancho,
+ * borde y sombra abajo): lo que se desplaza pasa por debajo sin mezclarse. */
 
-.resumen {
+.banda {
   position: sticky;
-  top: calc(var(--topbar-height, 64px) + 8px);
+  top: var(--dashboard-header-height, 64px);
   z-index: 5;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 16px;
+  margin: 0 calc(-1 * var(--pagina-padding, 24px)) 16px;
+  padding: 10px var(--pagina-padding, 24px) 8px;
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
 }
 
-.tarjeta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-}
-.tarjetaEscenario { border-color: var(--dash-primary); }
-
-.tarjetaTitulo {
+.resultados { display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap; }
+.resultado { display: flex; align-items: baseline; gap: 10px; }
+.resultadoTitulo {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -116,18 +109,16 @@
   letter-spacing: 0.02em;
   color: var(--text-secondary);
 }
-
-.final { font-size: 36px; font-weight: 700; line-height: 1.1; color: var(--text-primary); }
+.resultadoEscenario .resultadoTitulo { color: var(--dash-primary); }
+.final { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--text-primary); }
 .finalDif { font-size: 15px; font-weight: 600; vertical-align: middle; }
-.tarjetaNota { font-size: 13px; color: var(--text-secondary); }
 
 .reset {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  margin-top: 4px;
+  margin-left: auto;
   padding: 0 12px;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -139,6 +130,47 @@
   cursor: pointer;
 }
 .reset:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 2px; }
+
+/* El mapa: un tramo por rubro, ancho = su peso. */
+.mapa { display: flex; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; }
+.mapaRubro { flex-basis: 0; min-width: 0; }
+.mapaBoton {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mapaBoton:hover { background: var(--dash-bg-subtle); }
+.mapaBoton:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
+.mapaNombre, .mapaPts { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.mapaPts { font-weight: 600; color: var(--text-primary); }
+
+/* Barra de un rubro: lo real relleno; el escenario, tramo claro con borde. */
+.barra {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--dash-bg-subtle);
+  overflow: hidden;
+}
+.barraEsc, .barraReal { position: absolute; inset: 0 auto 0 0; border-radius: 999px; transition: width 0.2s ease; }
+.barraEsc { background: color-mix(in srgb, var(--dash-primary) 35%, transparent); box-shadow: inset 0 0 0 1px var(--dash-primary); }
+.barraReal { background: var(--dash-primary); }
+
+.leyenda { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
+.leyendaReal, .leyendaEsc { display: inline-block; width: 14px; height: 8px; border-radius: 999px; }
+.leyendaReal { background: var(--dash-primary); }
+.leyendaEsc { margin-left: 8px; background: color-mix(in srgb, var(--dash-primary) 35%, transparent); box-shadow: inset 0 0 0 1px var(--dash-primary); }
 
 .sube, .baja, .igual { display: inline-flex; align-items: center; gap: 2px; font-weight: 600; white-space: nowrap; }
 .sube { color: var(--estado-exito-color); }
@@ -158,72 +190,96 @@
   font-size: 14px;
 }
 
-/* ---------- Rubro ---------- */
+/* ---------- Rubro plegable ---------- */
 
 .rubro {
-  margin-bottom: 14px;
+  margin-bottom: 8px;
   border: 1px solid var(--border-color);
   border-radius: 12px;
   background: var(--bg-card);
-  overflow: hidden;
 }
+.rubroTitulo { margin: 0; font-size: inherit; }
+.rubroBoton {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1.2fr) auto minmax(80px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rubroBoton:hover { background: var(--dash-bg-subtle); }
+.rubroBoton:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: -2px; }
+.rubroNombre { font-size: 16px; font-weight: 600; }
+.peso { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.rubroPts { font-size: 14px; color: var(--text-secondary); white-space: nowrap; }
+.rubroPts strong { color: var(--text-primary); }
 
-.rubroCabecera {
+.rubroCuerpo { padding: 4px 16px 14px; border-top: 1px solid var(--border-color); }
+.rubroCuerpo .nota { margin-top: 10px; }
+
+.todas { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.todas .control { width: auto; min-width: 200px; }
+
+/* Elementos en cuadrícula: dos o tres por fila en lugar de una tabla larga. */
+.elementos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.elemento {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px 24px;
-  flex-wrap: wrap;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border-color);
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
 }
+.elementoNombre { font-size: 14px; font-weight: 500; line-height: 1.3; color: var(--text-primary); }
+.elementoReal { margin: 0; font-size: 12px; color: var(--text-secondary); }
 
-.rubroNombre { margin: 0; font-size: 17px; color: var(--text-primary); }
-.peso { font-size: 13px; color: var(--text-secondary); }
+/* Un adicional cabe en una línea: indicación a la izquierda, los dos valores a la derecha. */
+.adicional { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding-top: 10px; }
+.adicional > .elementoReal { flex: 1 1 200px; align-self: center; }
+.adicionalCampos { display: grid; grid-template-columns: repeat(2, minmax(150px, 200px)); gap: 12px; margin-left: auto; }
+.adicionalCampo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.escala { font-weight: 400; }
+.vacio { margin: 10px 0 0; font-style: italic; color: var(--text-secondary); }
 
-.rubroCifras { display: flex; gap: 20px; flex-wrap: wrap; margin: 0; }
-.rubroCifras dt { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); }
-.rubroCifras dd { margin: 2px 0 0; font-size: 14px; color: var(--text-primary); }
-
-.rubro .nota { margin: 12px 16px 0; }
-
-.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
-.tabla th, .tabla td { padding: 10px 16px; text-align: left; vertical-align: middle; border-top: 1px solid var(--border-color); }
-.tabla thead th {
-  border-top: 0;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-}
-.tabla thead th:nth-child(2), .tabla thead th:nth-child(3) { width: 30%; }
-.item { font-weight: 500; color: var(--text-primary); }
-.real { color: var(--text-secondary); }
-.escala { display: block; font-size: 12px; font-weight: 400; color: var(--text-secondary); }
-.vacio { font-style: italic; color: var(--text-secondary); }
-
-/* ---------- Celular: cada fila es una tarjeta ---------- */
+/* ---------- Celular ---------- */
 
 @media (max-width: 640px) {
-  /* En celular no se fija: taparía media pantalla y el campo con el foco. */
-  .resumen { position: static; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .rubro .control { scroll-margin-top: 80px; }
-  .final { font-size: 28px; }
-  .tarjeta { padding: 10px 12px; }
-  .tarjetaNota { display: none; }
+  /* Banda compacta: los dos resultados lado a lado, sin leyenda ni etiquetas del mapa. */
+  .banda { padding-top: 6px; padding-bottom: 4px; }
+  .resultados { flex-wrap: nowrap; gap: 12px; }
+  .resultado { flex-direction: column; gap: 0; }
+  .resultadoTitulo { font-size: 11px; }
+  .final { font-size: 22px; }
+  .finalDif { font-size: 13px; }
+  .reset { margin-left: auto; padding: 0 10px; min-width: 40px; justify-content: center; }
+  .resetTexto { display: none; }
+  .mapa { margin-top: 6px; }
+  .mapaBoton { min-height: 24px; justify-content: center; }
+  .mapaNombre, .mapaPts, .leyenda { display: none; }
+  .adicionalCampos { grid-template-columns: 1fr 1fr; width: 100%; }
   .selector .control { min-width: 0; }
+  .rubroBoton { grid-template-columns: auto 1fr auto; row-gap: 4px; }
+  .rubroBoton .barra { grid-column: 2 / -1; }
+  .rubroPts { grid-column: 2; }
+  .todas { flex-wrap: wrap; }
+  .todas .control { width: 100%; }
+}
 
-  .tabla thead { display: none; }
-  .tabla, .tabla tbody, .tabla tr, .tabla th, .tabla td { display: block; width: 100%; box-sizing: border-box; }
-  .tabla tr { padding: 10px 14px; border-top: 1px solid var(--border-color); }
-  .tabla th, .tabla td { padding: 4px 0; border: 0; }
-  .tabla td[data-etiqueta]::before {
-    content: attr(data-etiqueta);
-    display: block;
-    margin-bottom: 2px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--text-secondary);
-  }
+@media (prefers-reduced-motion: reduce) {
+  .barraEsc, .barraReal { transition: none; }
 }

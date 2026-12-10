@@ -8,6 +8,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Calculadora: «Copiar de otra materia» en la configuración del plan. Empareja competencias y actividades por nombre y avisa de las que no encuentra.
+- Calculadora: «Poner todas en…» para mover de una vez todas las competencias de un rubro en el escenario.
+
+### Changed
+- Calculadora: los resultados y un mapa de la calificación (un tramo por rubro, ancho = peso) van en una banda fija y opaca bajo el encabezado; los rubros se pliegan y sus elementos van en cuadrícula. Menos desplazamiento y sin contenido encimado.
+- Calculadora: la barra de suma de la configuración se fija pegada al encabezado.
+
+### Added
 - **Calculadora de calificación** (módulo de materia, encendido por default
   como el wiki). En Contenidos → materia → **Calculadora** se arma el plan:
   rubros que suman 100 % y salen de **competencias** o **actividades** de la

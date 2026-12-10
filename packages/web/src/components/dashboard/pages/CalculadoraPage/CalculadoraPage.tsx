@@ -57,7 +57,7 @@ function Diferencia({ antes, despues, unidad = 'pts' }: { antes: number; despues
 }
 
 /* ------------------------------------------------------------------ */
-/*  Filas                                                              */
+/*  Elementos de un rubro (cuadrícula compacta)                        */
 /* ------------------------------------------------------------------ */
 
 function textoReal(c: ItemCompetencia): string {
@@ -65,107 +65,83 @@ function textoReal(c: ItemCompetencia): string {
   return c.valor === null ? 'Sin evaluar (cuenta 0)' : etiquetaNivel(c.valor);
 }
 
-function FilaCompetencia({ c, escenario, onCambiar }: { c: ItemCompetencia; escenario: Escenario; onCambiar: (v: number | null) => void }) {
+function SelectorNivel({ id, valor, vacio, onCambiar }: { id: string; valor: string; vacio: string; onCambiar: (v: number | null) => void }) {
+  return (
+    <select id={id} className={styles.control} value={valor} onChange={(e) => onCambiar(leerNumero(e.target.value))}>
+      <option value="">{vacio}</option>
+      {NIVELES.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
+    </select>
+  );
+}
+
+function Competencia({ c, escenario, onCambiar }: { c: ItemCompetencia; escenario: Escenario; onCambiar: (v: number | null) => void }) {
   const id = useId();
   const valor = c.id in escenario.competencias ? String(escenario.competencias[c.id]) : '';
   return (
-    <tr>
-      <th scope="row" className={styles.item}>{c.nombre}</th>
-      <td data-etiqueta="Real" className={styles.real}>{textoReal(c)}</td>
-      <td data-etiqueta="Mi escenario">
-        <label htmlFor={id} className={styles.srOnly}>Nivel en tu escenario para {c.nombre}</label>
-        <select id={id} className={styles.control} value={valor} onChange={(e) => onCambiar(leerNumero(e.target.value))}>
-          <option value="">Igual que lo real</option>
-          {NIVELES.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
-        </select>
-      </td>
-    </tr>
+    <li className={styles.elemento}>
+      <label htmlFor={id} className={styles.elementoNombre}>{c.nombre}</label>
+      <span className={styles.elementoReal}>Real: {textoReal(c)}</span>
+      <SelectorNivel id={id} valor={valor} vacio="Igual que lo real" onCambiar={onCambiar} />
+    </li>
   );
 }
 
-function FilaActividad({ a, escenario, onCambiar }: { a: ItemActividad; escenario: Escenario; onCambiar: (v: number | null) => void }) {
+function Actividad({ a, escenario, onCambiar }: { a: ItemActividad; escenario: Escenario; onCambiar: (v: number | null) => void }) {
   const id = useId();
   const pctReal = a.planeado > 0 ? Math.round((a.ganado / a.planeado) * 100) : 0;
   return (
-    <tr>
-      <th scope="row" className={styles.item}>{a.nombre}</th>
-      <td data-etiqueta="Real" className={styles.real}>{num(a.ganado)} / {num(a.planeado)} pts ({pctReal} %)</td>
-      <td data-etiqueta="Mi escenario">
-        <label htmlFor={id} className={styles.srOnly}>Porcentaje en tu escenario para {a.nombre}</label>
-        <span className={styles.conSufijo}>
-          <input
-            id={id}
-            className={styles.control}
-            type="number"
-            inputMode="decimal"
-            min={0}
-            max={100}
-            step={5}
-            placeholder={String(pctReal)}
-            value={a.id in escenario.actividades ? escenario.actividades[a.id] : ''}
-            onChange={(e) => onCambiar(leerNumero(e.target.value))}
-          />
-          <span aria-hidden="true">%</span>
-        </span>
-      </td>
-    </tr>
+    <li className={styles.elemento}>
+      <label htmlFor={id} className={styles.elementoNombre}>{a.nombre}</label>
+      <span className={styles.elementoReal}>Real: {num(a.ganado)} / {num(a.planeado)} pts ({pctReal} %)</span>
+      <span className={styles.conSufijo}>
+        <input id={id} className={styles.control} type="number" inputMode="decimal" min={0} max={100} step={5}
+          placeholder={`${pctReal} (real)`}
+          value={a.id in escenario.actividades ? escenario.actividades[a.id] : ''}
+          onChange={(e) => onCambiar(leerNumero(e.target.value))} />
+        <span aria-hidden="true">%</span>
+      </span>
+    </li>
   );
 }
 
-function FilaAdicional({ r, real, esc, onReal, onEsc, conReal }: {
+function Adicional({ r, real, esc, onReal, onEsc }: {
   r: RubroResuelto; real: number | undefined; esc: number | undefined;
-  onReal: (v: number | null) => void; onEsc: (v: number | null) => void; conReal: boolean;
+  onReal: (v: number | null) => void; onEsc: (v: number | null) => void;
 }) {
   const id = useId();
   const escala = r.escala ?? 100;
+  const campo = (sufijo: string, etiqueta: string, valor: number | undefined, placeholder: string, on: (v: number | null) => void) => (
+    <label className={styles.adicionalCampo} htmlFor={`${id}-${sufijo}`}>
+      <span>{etiqueta} <span className={styles.escala}>(sobre {num(escala)})</span></span>
+      <input id={`${id}-${sufijo}`} className={styles.control} type="number" inputMode="decimal" min={0} max={escala}
+        placeholder={placeholder} value={valor ?? ''} onChange={(e) => on(leerNumero(e.target.value))} />
+    </label>
+  );
   return (
-    <tr>
-      <th scope="row" className={styles.item}>
-        {r.descripcion || 'Tu calificación'}
-        <span className={styles.escala}>sobre {num(escala)}</span>
-      </th>
-      <td data-etiqueta="Real">
-        <label htmlFor={`${id}-r`} className={styles.srOnly}>Valor real de {r.nombre}, sobre {escala}</label>
-        <input
-          id={`${id}-r`}
-          className={styles.control}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={escala}
-          placeholder={conReal ? 'Escríbelo' : '—'}
-          value={real ?? ''}
-          onChange={(e) => onReal(leerNumero(e.target.value))}
-        />
-      </td>
-      <td data-etiqueta="Mi escenario">
-        <label htmlFor={`${id}-e`} className={styles.srOnly}>Valor en tu escenario de {r.nombre}, sobre {escala}</label>
-        <input
-          id={`${id}-e`}
-          className={styles.control}
-          type="number"
-          inputMode="decimal"
-          min={0}
-          max={escala}
-          placeholder={real !== undefined ? String(real) : '—'}
-          value={esc ?? ''}
-          onChange={(e) => onEsc(leerNumero(e.target.value))}
-        />
-      </td>
-    </tr>
+    <div className={styles.adicional}>
+      {r.descripcion && <p className={styles.elementoReal}>{r.descripcion}</p>}
+      <div className={styles.adicionalCampos}>
+        {campo('r', 'Real', real, 'Escríbelo', onReal)}
+        {campo('e', 'Mi escenario', esc, real !== undefined ? `${real} (real)` : '—', onEsc)}
+      </div>
+    </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Rubro                                                              */
-/* ------------------------------------------------------------------ */
-
-interface RubroProps {
-  rubro: RubroResuelto;
-  real: { score: number; aporte: number; penalizaciones: number };
-  esc: { score: number; aporte: number };
-  captura: Captura;
-  cambiar: (f: (c: Captura) => Captura) => void;
+/** «Poner todas en…»: mueve de un golpe todas las competencias del rubro en el escenario. */
+function TodasEn({ rubro, onTodas }: { rubro: RubroResuelto; onTodas: (v: number | null) => void }) {
+  const id = useId();
+  if ((rubro.competencias?.length ?? 0) < 2) return null;
+  return (
+    <div className={styles.todas}>
+      <label htmlFor={id}>Poner todas en</label>
+      <select id={id} className={styles.control} value="" onChange={(e) => onTodas(e.target.value === 'real' ? null : Number(e.target.value))}>
+        <option value="" disabled>Elige un nivel…</option>
+        <option value="real">Igual que lo real</option>
+        {NIVELES.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}
+      </select>
+    </div>
+  );
 }
 
 function poner<T extends Record<string, number>>(mapa: T, clave: string, v: number | null): T {
@@ -175,58 +151,122 @@ function poner<T extends Record<string, number>>(mapa: T, clave: string, v: numb
   return next as T;
 }
 
-function FilasRubro({ rubro, captura, cambiar }: Pick<RubroProps, 'rubro' | 'captura' | 'cambiar'>) {
+type Cambiar = (f: (c: Captura) => Captura) => void;
+
+function ElementosRubro({ rubro, captura, cambiar }: { rubro: RubroResuelto; captura: Captura; cambiar: Cambiar }) {
   const setEsc = (campo: keyof Escenario, clave: string) => (v: number | null) =>
     cambiar((c) => ({ ...c, escenario: { ...c.escenario, [campo]: poner(c.escenario[campo], clave, v) } }));
-  const sinElementos = rubro.tipo !== 'adicional' && !(rubro.competencias?.length || rubro.actividades?.length);
+  const todas = (v: number | null) => cambiar((c) => ({
+    ...c,
+    escenario: { ...c.escenario, competencias: (rubro.competencias ?? []).reduce((m, x) => poner(m, x.id, v), c.escenario.competencias) },
+  }));
+  if (rubro.tipo === 'adicional') {
+    return (
+      <Adicional r={rubro} real={captura.reales[rubro.id]} esc={captura.escenario.adicionales[rubro.id]}
+        onReal={(v) => cambiar((c) => ({ ...c, reales: poner(c.reales, rubro.id, v) }))} onEsc={setEsc('adicionales', rubro.id)} />
+    );
+  }
+  if (!(rubro.competencias?.length || rubro.actividades?.length)) {
+    return <p className={styles.vacio}>Este grupo no tiene ninguno de los elementos de este rubro.</p>;
+  }
   return (
-      <table className={styles.tabla}>
-        <thead>
-          <tr><th scope="col">Elemento</th><th scope="col">Real</th><th scope="col">Mi escenario</th></tr>
-        </thead>
-        <tbody>
-          {rubro.competencias?.map((c) => (
-            <FilaCompetencia key={c.id} c={c} escenario={captura.escenario} onCambiar={setEsc('competencias', c.id)} />
-          ))}
-          {rubro.actividades?.map((a) => (
-            <FilaActividad key={a.id} a={a} escenario={captura.escenario} onCambiar={setEsc('actividades', a.id)} />
-          ))}
-          {rubro.tipo === 'adicional' && (
-            <FilaAdicional
-              r={rubro}
-              conReal
-              real={captura.reales[rubro.id]}
-              esc={captura.escenario.adicionales[rubro.id]}
-              onReal={(v) => cambiar((c) => ({ ...c, reales: poner(c.reales, rubro.id, v) }))}
-              onEsc={setEsc('adicionales', rubro.id)}
-            />
-          )}
-          {sinElementos && (
-            <tr><td colSpan={3} className={styles.vacio}>Este grupo no tiene ninguno de los elementos de este rubro.</td></tr>
-          )}
-        </tbody>
-      </table>
+    <>
+      <TodasEn rubro={rubro} onTodas={todas} />
+      <ul className={styles.elementos}>
+        {rubro.competencias?.map((c) => <Competencia key={c.id} c={c} escenario={captura.escenario} onCambiar={setEsc('competencias', c.id)} />)}
+        {rubro.actividades?.map((a) => <Actividad key={a.id} a={a} escenario={captura.escenario} onCambiar={setEsc('actividades', a.id)} />)}
+      </ul>
+    </>
   );
 }
 
-function Rubro({ rubro, real, esc, captura, cambiar }: RubroProps) {
+/* ------------------------------------------------------------------ */
+/*  Rubro plegable                                                     */
+/* ------------------------------------------------------------------ */
+
+interface Cifra { score: number; aporte: number; penalizaciones?: number }
+
+/** Barra de un rubro: lo real relleno y el escenario como contorno encima. */
+function Barra({ peso, real, esc }: { peso: number; real: number; esc: number }) {
+  const pct = (v: number) => `${peso > 0 ? Math.min(100, (v / peso) * 100) : 0}%`;
   return (
-    <section className={styles.rubro} aria-labelledby={`rubro-${rubro.id}`}>
-      <header className={styles.rubroCabecera}>
-        <div>
-          <h3 id={`rubro-${rubro.id}`} className={styles.rubroNombre}>{rubro.nombre}</h3>
-          <span className={styles.peso}>{num(rubro.peso)} % de la calificación</span>
-        </div>
-        <dl className={styles.rubroCifras}>
-          <div><dt>Real</dt><dd>{num(real.score)} % → <strong>{num(real.aporte)} pts</strong></dd></div>
-          <div><dt>Escenario</dt><dd>{num(esc.score)} % → <strong>{num(esc.aporte)} pts</strong> <Diferencia antes={real.aporte} despues={esc.aporte} /></dd></div>
-        </dl>
-      </header>
-      {real.penalizaciones > 0 && (
-        <p className={styles.nota}><Icon name="warning" size="sm" /> Tiene {real.penalizaciones} sanción(es): −30 % al rubro cada una.</p>
-      )}
-      <FilasRubro rubro={rubro} captura={captura} cambiar={cambiar} />
+    <span className={styles.barra} aria-hidden="true">
+      <span className={styles.barraEsc} style={{ width: pct(esc) }} />
+      <span className={styles.barraReal} style={{ width: pct(real) }} />
+    </span>
+  );
+}
+
+function Rubro({ rubro, real, esc, abierto, onAlternar, children }: {
+  rubro: RubroResuelto; real: Cifra; esc: Cifra; abierto: boolean; onAlternar: () => void; children: React.ReactNode;
+}) {
+  const cuerpo = `rubro-cuerpo-${rubro.id}`;
+  return (
+    <section className={styles.rubro} id={`rubro-${rubro.id}`}>
+      <h3 className={styles.rubroTitulo}>
+        <button type="button" className={styles.rubroBoton} aria-expanded={abierto} aria-controls={cuerpo} onClick={onAlternar}>
+          <Icon name={abierto ? 'expand_less' : 'expand_more'} size="sm" />
+          <span className={styles.rubroNombre}>{rubro.nombre}</span>
+          <span className={styles.peso}>{num(rubro.peso)} %</span>
+          <Barra peso={rubro.peso} real={real.aporte} esc={esc.aporte} />
+          <span className={styles.rubroPts}>
+            {num(real.aporte)} → <strong>{num(esc.aporte)}</strong> / {num(rubro.peso)} pts
+          </span>
+          <Diferencia antes={real.aporte} despues={esc.aporte} />
+        </button>
+      </h3>
+      <div id={cuerpo} className={styles.rubroCuerpo} hidden={!abierto}>
+        {(real.penalizaciones ?? 0) > 0 && (
+          <p className={styles.nota}><Icon name="warning" size="sm" /> Tiene {real.penalizaciones} sanción(es): −30 % al rubro cada una.</p>
+        )}
+        {children}
+      </div>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Banda fija: resultados + mapa                                      */
+/* ------------------------------------------------------------------ */
+
+function Mapa({ rubros, real, esc, onIr }: {
+  rubros: RubroResuelto[]; real: Cifra[]; esc: Cifra[]; onIr: (id: string) => void;
+}) {
+  return (
+    <ol className={styles.mapa} aria-label="Mapa de la calificación: cada rubro ocupa su peso">
+      {rubros.map((r, i) => (
+        <li key={r.id} style={{ flexGrow: r.peso }} className={styles.mapaRubro}>
+          <button type="button" className={styles.mapaBoton} onClick={() => onIr(r.id)}
+            aria-label={`${r.nombre}: real ${num(real[i].aporte)}, escenario ${num(esc[i].aporte)} de ${num(r.peso)} puntos. Ir al rubro.`}>
+            <Barra peso={r.peso} real={real[i].aporte} esc={esc[i].aporte} />
+            <span className={styles.mapaNombre} aria-hidden="true">{r.nombre}</span>
+            <span className={styles.mapaPts} aria-hidden="true">{num(esc[i].aporte)}/{num(r.peso)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Resultados({ real, esc, hayEscenario, onReset }: { real: number; esc: number; hayEscenario: boolean; onReset: () => void }) {
+  return (
+    <div className={styles.resultados}>
+      <div className={styles.resultado}>
+        <span className={styles.resultadoTitulo}><Icon name="fact_check" size="sm" /> Real hoy</span>
+        <span className={styles.final}>{num(real)}</span>
+      </div>
+      <div className={`${styles.resultado} ${styles.resultadoEscenario}`}>
+        <span className={styles.resultadoTitulo}><Icon name="auto_graph" size="sm" /> Mi escenario</span>
+        <span className={styles.final} aria-live="polite" aria-atomic="true">
+          {num(esc)} <span className={styles.finalDif}><Diferencia antes={real} despues={esc} /></span>
+        </span>
+      </div>
+      {hayEscenario && (
+        <button type="button" className={styles.reset} onClick={onReset} aria-label="Volver a lo real" title="Volver a lo real">
+          <Icon name="restart_alt" size="sm" /> <span className={styles.resetTexto}>Volver a lo real</span>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -234,17 +274,37 @@ function Rubro({ rubro, real, esc, captura, cambiar }: RubroProps) {
 /*  Materia                                                            */
 /* ------------------------------------------------------------------ */
 
+/** Rubros abiertos: al empezar, solo los adicionales a los que les falta su valor real. */
+function useAbiertos(rubros: RubroResuelto[], reales: Record<string, number>) {
+  const [abiertos, setAbiertos] = useState<Set<string>>(
+    () => new Set(rubros.filter((r) => r.tipo === 'adicional' && !(r.id in reales)).map((r) => r.id)),
+  );
+  const alternar = (id: string) => setAbiertos((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  function ir(id: string) {
+    setAbiertos((prev) => new Set(prev).add(id));
+    requestAnimationFrame(() => {
+      const boton = document.querySelector<HTMLButtonElement>(`#rubro-${CSS.escape(id)} button`);
+      boton?.scrollIntoView({ block: 'start' });
+      boton?.focus({ preventScroll: true });
+    });
+  }
+  return { abiertos, alternar, ir };
+}
+
 function CalculadoraMateria({ materia, clave }: { materia: Materia; clave: string | null }) {
   const [captura, setCaptura] = useState<Captura>(() => leerCaptura(clave));
   useEffect(() => setCaptura(leerCaptura(clave)), [clave]);
+  const { abiertos, alternar, ir } = useAbiertos(materia.rubros, captura.reales);
 
-  function cambiar(f: (c: Captura) => Captura) {
-    setCaptura((prev) => {
-      const next = f(prev);
-      guardarCaptura(clave, next);
-      return next;
-    });
-  }
+  const cambiar: Cambiar = (f) => setCaptura((prev) => {
+    const next = f(prev);
+    guardarCaptura(clave, next);
+    return next;
+  });
 
   const real = useMemo(() => calcularPlan(materia.rubros, captura.reales), [materia, captura.reales]);
   const esc = useMemo(
@@ -256,26 +316,13 @@ function CalculadoraMateria({ materia, clave }: { materia: Materia; clave: strin
 
   return (
     <>
-      <div className={styles.resumen}>
-        <div className={styles.tarjeta}>
-          <span className={styles.tarjetaTitulo}><Icon name="fact_check" size="sm" /> Real hoy</span>
-          <span className={styles.final}>{num(real.final)}</span>
-          <span className={styles.tarjetaNota}>Con lo evaluado y lo que capturaste. Lo pendiente cuenta 0.</span>
-        </div>
-        <div className={`${styles.tarjeta} ${styles.tarjetaEscenario}`}>
-          <span className={styles.tarjetaTitulo}><Icon name="auto_graph" size="sm" /> Mi escenario</span>
-          <span className={styles.final} aria-live="polite" aria-atomic="true">
-            {num(esc.final)} <span className={styles.finalDif}><Diferencia antes={real.final} despues={esc.final} /></span>
-          </span>
-          <span className={styles.tarjetaNota}>
-            {hayEscenario ? 'Lo que lograrías con los cambios que probaste.' : 'Cambia valores en «Mi escenario» para ver a qué puedes aspirar.'}
-          </span>
-          {hayEscenario && (
-            <button type="button" className={styles.reset} onClick={() => cambiar((c) => ({ ...c, escenario: escenarioVacio() }))}>
-              <Icon name="restart_alt" size="sm" /> Volver a lo real
-            </button>
-          )}
-        </div>
+      <div className={styles.banda}>
+        <Resultados real={real.final} esc={esc.final} hayEscenario={hayEscenario}
+          onReset={() => cambiar((c) => ({ ...c, escenario: escenarioVacio() }))} />
+        <Mapa rubros={materia.rubros} real={real.rubros} esc={esc.rubros} onIr={ir} />
+        <p className={styles.leyenda} aria-hidden="true">
+          <span className={styles.leyendaReal} /> Real <span className={styles.leyendaEsc} /> Mi escenario · Lo pendiente cuenta 0
+        </p>
       </div>
 
       {faltanAdicionales.length > 0 && (
@@ -285,7 +332,9 @@ function CalculadoraMateria({ materia, clave }: { materia: Materia; clave: strin
       )}
 
       {materia.rubros.map((r, i) => (
-        <Rubro key={r.id} rubro={r} real={real.rubros[i]} esc={esc.rubros[i]} captura={captura} cambiar={cambiar} />
+        <Rubro key={r.id} rubro={r} real={real.rubros[i]} esc={esc.rubros[i]} abierto={abiertos.has(r.id)} onAlternar={() => alternar(r.id)}>
+          <ElementosRubro rubro={r} captura={captura} cambiar={cambiar} />
+        </Rubro>
       ))}
     </>
   );
