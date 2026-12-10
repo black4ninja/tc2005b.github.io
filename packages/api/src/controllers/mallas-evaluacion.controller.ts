@@ -7,6 +7,7 @@ import { Grupo } from '../models/Grupo.js';
 import { getAlumnosDeGrupo, findGrupoAlumnoLink } from '../services/grupo-alumno.service.js';
 import { scopeGrupo } from '../services/grupo-admin.service.js';
 import { registrarLog } from '../models/AuditLog.js';
+import { registrosDeMalla } from '../services/malla-alumno.service.js';
 
 export async function crearMallasEvaluacion(req: Request, res: Response): Promise<void> {
   const { grupoId } = req.params;
@@ -54,14 +55,7 @@ export async function crearMallasEvaluacion(req: Request, res: Response): Promis
         continue;
       }
 
-      for (const act of actividades) {
-        const registro = new ActividadEvaluacionAlumno().initDefaults();
-        registro.setGrupo(grupoPointer);
-        registro.setAlumno(alumno);
-        registro.setActividadGrupo(act);
-        registro.setAprendizajePlaneado(act.getAprendizajePlaneado());
-        toSave.push(registro);
-      }
+      toSave.push(...registrosDeMalla(alumno, grupoPointer, actividades));
       created++;
     }
 

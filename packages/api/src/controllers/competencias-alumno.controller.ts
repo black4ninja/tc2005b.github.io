@@ -10,6 +10,7 @@ import { competenciasDeGrupo, moduloActivoEnGrupo } from '../services/grupo-cole
 import { celdaResumen } from '../services/competencias-resumen.js';
 import { esPenalizacion, PENALIZACION_VALOR, sumarPuntosCompetencias } from '@tc2005b/evaluacion';
 import { registrarLog } from '../models/AuditLog.js';
+import { registrosDeCompetencias } from '../services/malla-alumno.service.js';
 
 export async function crearCompetenciasAlumno(req: Request, res: Response): Promise<void> {
   const { grupoId } = req.params;
@@ -65,19 +66,7 @@ export async function crearCompetenciasAlumno(req: Request, res: Response): Prom
         continue;
       }
 
-      for (const comp of competencias) {
-        const registro = new CompetenciaAlumno().initDefaults();
-        registro.setGrupo(grupoPointer);
-        registro.setAlumno(alumno);
-        registro.setCompetencia(comp);
-        // Numérico: con `'0'` Parse rechazaba el lote entero y «Crear mallas»
-        // no funcionaba en absoluto.
-        registro.setValorPeriodo1(0);
-        registro.setValorPeriodo2(0);
-        registro.setRetroPeriodo1('');
-        registro.setRetroPeriodo2('');
-        toSave.push(registro);
-      }
+      toSave.push(...registrosDeCompetencias(alumno, grupoPointer, competencias));
       created++;
     }
 
