@@ -179,6 +179,7 @@ export async function getResumenCompetenciasGrupo(req: Request, res: Response): 
     query.equalTo('exists' as any, true as any);
     query.equalTo('grupo' as any, grupoPointer as any);
     query.include('competencia' as any);
+    query.include('alumno' as any);
     query.limit(10000);
     const [registros, porIntentos] = await Promise.all([
       query.find({ useMasterKey: true }),
@@ -201,6 +202,8 @@ export async function getResumenCompetenciasGrupo(req: Request, res: Response): 
 
     const alumnos = new Map<string, Record<string, unknown>>();
     for (const r of registros) {
+      // El resumen es la foto de la clase: el estudiante de prueba no entra.
+      if (r.getAlumno()?.get('esPrueba') === true) continue;
       const alumnoId = r.getAlumno()?.id;
       const compId = r.getCompetencia()?.id;
       if (!alumnoId || !compId) continue;

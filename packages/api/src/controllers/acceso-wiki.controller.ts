@@ -101,6 +101,8 @@ export async function listTodosLosAlumnos(req: Request, res: Response): Promise<
       if (q === '') {
         const base = BaseModel.queryActive<AppUser>('AppUser');
         base.equalTo('userType' as any, 'alumno' as any);
+        // Los estudiantes de prueba son de un solo grupo: fuera de las listas globales.
+        base.notEqualTo('esPrueba' as any, true as any);
         return base;
       }
       // Escapado: sin esto un `(((` del usuario es una regex inválida (500) y un
@@ -109,6 +111,10 @@ export async function listTodosLosAlumnos(req: Request, res: Response): Promise<
       const porCampo = (campo: string) => {
         const query = BaseModel.queryActive<AppUser>('AppUser');
         query.equalTo('userType' as any, 'alumno' as any);
+      // Los estudiantes de prueba son de un solo grupo: fuera de las listas globales.
+      query.notEqualTo('esPrueba' as any, true as any);
+        // Los estudiantes de prueba son de un solo grupo: fuera de las listas globales.
+        query.notEqualTo('esPrueba' as any, true as any);
         query.matches(campo as any, patron as any);
         return query;
       };

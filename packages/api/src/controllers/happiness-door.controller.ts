@@ -269,7 +269,9 @@ export async function tableroDelDia(req: Request, res: Response): Promise<void> 
     const [entradas, distintos, s] = await Promise.all([q.find(MK), qDias.distinct('dia' as any), sesionesDelGrupo(ctx.grupo)]);
     const dias = (distintos as unknown[]).filter((d): d is string => typeof d === 'string' && d !== '').sort();
     const sesion = s.sesiones.find((x) => x.dia === dia) ?? null;
-    res.json({ status: 'ok', hoy, dia, dias, sesion, entradas: entradas.map((e) => e.toSafeJSON()) });
+    // El tablero se proyecta en clase: lo del estudiante de prueba no sale.
+    const reales = entradas.filter((e) => e.getAutor()?.get('esPrueba') !== true);
+    res.json({ status: 'ok', hoy, dia, dias, sesion, entradas: reales.map((e) => e.toSafeJSON()) });
   } catch {
     res.status(500).json({ status: 'error', message: 'Error al cargar el tablero' });
   }
@@ -297,7 +299,8 @@ export async function historicoGrupo(req: Request, res: Response): Promise<void>
       q.skip(skip);
       q.limit(LOTE);
       const lote = await q.find(MK);
-      entradas.push(...lote);
+      // El histórico es de la clase: sin el estudiante de prueba.
+      entradas.push(...lote.filter((e) => e.getAutor()?.get('esPrueba') !== true));
       if (lote.length < LOTE) break;
     }
 
