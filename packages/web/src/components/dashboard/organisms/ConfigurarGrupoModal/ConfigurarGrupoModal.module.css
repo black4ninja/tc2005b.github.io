@@ -1,0 +1,399 @@
+/*
+ * Configurar materias y herramientas de un grupo.
+ *
+ * Accesibilidad (WCAG 2.2 AA): áreas de toque de 44 px como mínimo, foco
+ * visible en todo lo que se opera, estado del interruptor también en texto
+ * («Activo/Apagado») y respeto a `prefers-reduced-motion`.
+ */
+
+.error {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--estado-error-bg);
+  border: 1px solid var(--estado-error-border);
+  color: var(--estado-error-color);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+/* Las tres secciones se desplazan; el pie con Guardar queda siempre a la vista. */
+.cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg, 24px);
+  max-height: min(64vh, 720px);
+  overflow-y: auto;
+  padding-right: 4px;
+  margin-right: -4px;
+}
+
+.seccion {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.seccion:disabled .seccionAyuda,
+.seccion:disabled .vacio {
+  opacity: 0.85;
+}
+
+.seccionTitulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.paso {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--dash-primary);
+  color: var(--dash-primary-contraste);
+  font-size: 13px;
+  font-weight: 700;
+  flex: none;
+}
+
+.seccionAyuda {
+  margin: 0 0 12px 34px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.vacio {
+  margin: 0 0 0 34px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* ---------- ① Materias ---------- */
+
+.materias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.materia {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.materiaAsignada {
+  border-color: var(--dash-primary);
+}
+
+.materiaCabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.check {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--dash-primary);
+  cursor: pointer;
+}
+
+.check:focus-visible,
+.radio input:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}
+
+.materiaNombre {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+  min-width: 0;
+}
+
+.materiaNombre span {
+  color: var(--text-secondary);
+}
+
+.materiaModulos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.subtitulo {
+  margin: 8px 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* ---------- Interruptor ---------- */
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.opcion:hover {
+  background: var(--dash-bg-subtle);
+}
+
+.opcionDeshabilitada {
+  cursor: not-allowed;
+}
+
+.opcionIcono {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--dash-bg-subtle);
+  color: var(--text-secondary);
+  flex: none;
+}
+
+.opcionTexto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.opcionTitulo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.opcionDescripcion {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.audiencia {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--estado-info-bg);
+  border: 1px solid var(--estado-info-border);
+  color: var(--estado-info-color);
+}
+
+.audienciaProfesor {
+  background: var(--estado-aviso-bg);
+  border-color: var(--estado-aviso-border);
+  color: var(--estado-aviso-color);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+  flex: none;
+  border-radius: 8px;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.switchPista {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  /* Borde visible en ambos estados: contraste de 3:1 contra el fondo (1.4.11). */
+  border: 2px solid var(--text-secondary);
+  background: transparent;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.switchPerilla {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.switch[aria-checked='true'] .switchPista {
+  background: var(--dash-primary);
+  border-color: var(--dash-primary);
+}
+
+.switch[aria-checked='true'] .switchPerilla {
+  transform: translateX(16px);
+  background: var(--dash-primary-contraste);
+}
+
+.switchEstado {
+  width: 56px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.switch[aria-checked='true'] .switchEstado {
+  color: var(--text-primary);
+}
+
+/* ---------- ② Competencias ---------- */
+
+.radios {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.radio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.radio:hover {
+  background: var(--dash-bg-subtle);
+}
+
+.radio input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  accent-color: var(--dash-primary);
+  cursor: pointer;
+}
+
+/* ---------- ③ Herramientas ---------- */
+
+.herramientas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+/* ---------- Pie ---------- */
+
+.pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: var(--space-md, 16px);
+  padding-top: var(--space-md, 16px);
+  border-top: 1px solid var(--border-color);
+}
+
+.pieEstado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.pieAcciones {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .seccionAyuda,
+  .vacio {
+    margin-left: 0;
+  }
+
+  .opcion {
+    align-items: flex-start;
+  }
+
+  .opcionIcono {
+    display: none;
+  }
+
+  .switchEstado {
+    display: none;
+  }
+
+  .pieAcciones {
+    width: 100%;
+  }
+
+  .pieAcciones > * {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switchPista,
+  .switchPerilla {
+    transition: none;
+  }
+}

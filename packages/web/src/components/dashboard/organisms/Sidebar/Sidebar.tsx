@@ -113,6 +113,9 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
   const [colecciones, setColecciones] = useState<ColeccionGrupo[]>([]);
   // Módulos apagados por colección del grupo: filtran qué secciones aparecen.
   const [modulosDeshabilitados, setModulosDeshabilitados] = useState<Record<string, string[]>>({});
+  // Herramientas del grupo abierto (Entrevistas TC2005B, Scrum, Happiness Door):
+  // son del grupo, no de una materia. `null` hasta que responde el servidor.
+  const [herramientasGrupo, setHerramientasGrupo] = useState<string[] | null>(null);
   // Agenda de entrevistas del grupo abierto (admin). La del alumno sale del
   // payload de sesión (user.grupos), no requiere fetch.
   const [agendaGrupoHref, setAgendaGrupoHref] = useState<string | null>(null);
@@ -217,12 +220,14 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
             urlAgendaEntrevistas?: string | null;
             colecciones?: { id: string; slug: string; nombre: string; clave: string | null }[];
             modulosDeshabilitados?: Record<string, string[]>;
+            herramientas?: string[];
           }) => g.id === grupoId,
         );
         if (found?.name) setGrupoName(found.name);
         setAgendaGrupoHref(found?.urlAgendaEntrevistas ?? null);
         setColecciones(found?.colecciones ?? []);
         setModulosDeshabilitados(found?.modulosDeshabilitados ?? {});
+        setHerramientasGrupo(found?.herramientas ?? []);
       })
       .catch(() => {});
   }, [grupoId, sessionToken]);
@@ -324,21 +329,13 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
     return alguna ? `/admin/grupos/${grupoId}/preguntas` : null;
   }, [colecciones, modulosDeshabilitados, grupoId]);
 
-  // "Actividad de Scrum" del grupo abierto: como Preguntas, no lleva slug de
-  // colección —las dinámicas son del grupo, no de una materia—, así que basta
-  // con que alguna lo tenga encendido.
-  const scrumGrupoHref = useMemo(() => {
-    if (!grupoId) return null;
-    const alguna = colecciones.some((c) => moduloHabilitado(modulosDeshabilitados, c.id, 'scrum'));
-    return alguna ? `/admin/grupos/${grupoId}/scrum` : null;
-  }, [colecciones, modulosDeshabilitados, grupoId]);
-
-  // "Happiness Door": como Scrum, es del grupo y no de una materia.
-  const happinessGrupoHref = useMemo(() => {
-    if (!grupoId) return null;
-    const alguna = colecciones.some((c) => moduloHabilitado(modulosDeshabilitados, c.id, 'happiness'));
-    return alguna ? `/admin/grupos/${grupoId}/happiness` : null;
-  }, [colecciones, modulosDeshabilitados, grupoId]);
+  // Herramientas del grupo: no dependen de ninguna materia, las resuelve el
+  // servidor (`Grupo.herramientas`, con el legado ya aplicado).
+  const herramienta = (key: string, ruta: string) =>
+    grupoId && herramientasGrupo?.includes(key) ? `/admin/grupos/${grupoId}/${ruta}` : null;
+  const scrumGrupoHref = herramienta('scrum', 'scrum');
+  const happinessGrupoHref = herramienta('happiness', 'happiness');
+  const entrevistasGrupoHref = herramienta('entrevistas', 'entrevistas');
 
   // El taller del admin cuelga del grupo abierto, igual que el resto del módulo,
   // y se ofrece bajo la misma condición que Diagramas.
@@ -368,6 +365,7 @@ export default function Sidebar({ role, collapsed, mobileOpen, onCloseMobile }: 
         preguntasGrupoHref,
         scrumGrupoHref,
         happinessGrupoHref,
+        entrevistasGrupoHref,
       )
     : getSidebarItems(
         role,

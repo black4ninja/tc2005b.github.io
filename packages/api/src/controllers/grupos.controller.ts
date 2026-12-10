@@ -3,7 +3,7 @@ import Parse from 'parse/node';
 import { BaseModel } from '../models/BaseModel.js';
 import { Grupo } from '../models/Grupo.js';
 import { resolverCategoriaGrupo } from '../services/categoria-grupo.service.js';
-import { esModuloValido, coleccionesConCompetencias } from '../models/modulos-contenido.js';
+import { esModuloValido, esHerramientaGrupo, coleccionesConCompetencias } from '../models/modulos-contenido.js';
 import { esCampoDesactivable } from '../models/campos-perfil.js';
 import { invalidateColeccionesPermitidas } from '../services/contenidos.service.js';
 import { invalidateAccesoModulos } from '../services/acceso-modulos.service.js';
@@ -373,10 +373,16 @@ export async function updateGrupo(req: Request, res: Response): Promise<void> {
  */
 export async function setAsignacionesGrupo(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
-  const { asignaciones } = req.body ?? {};
+  const { asignaciones, herramientas } = req.body ?? {};
 
   if (!Array.isArray(asignaciones)) {
     res.status(400).json({ status: 'error', message: 'asignaciones debe ser un arreglo' });
+    return;
+  }
+  // Opcional: un cliente viejo que no lo manda no toca las herramientas.
+  if (herramientas !== undefined
+    && (!Array.isArray(herramientas) || herramientas.some((h: unknown) => !esHerramientaGrupo(h)))) {
+    res.status(400).json({ status: 'error', message: 'Herramienta inválida' });
     return;
   }
 
@@ -435,6 +441,16 @@ export async function setAsignacionesGrupo(req: Request, res: Response): Promise
     const limpio: Record<string, string[]> = {};
     for (const [cid, off] of Object.entries(deshabilitadosPorColeccion)) {
       if (asignadas.has(cid)) limpio[cid] = off;
+    }
+    if (herramientas !== undefined) {
+      grupo.setHerramientas([...new Set(herramientas as string[])]);
+      // Scrum y Happiness Door ya no se guardan en las materias: se quitan de
+      // las listas por colección para que no quede un segundo interruptor
+      // escondido que nadie puede ver ni apagar.
+      for (const cid of Object.keys(limpio)) {
+        limpio[cid] = limpio[cid].filter((k) => !esHerramientaGrupo(k));
+        if (limpio[cid].length === 0) delete limpio[cid];
+      }
     }
     grupo.setModulosDeshabilitados(limpio);
 

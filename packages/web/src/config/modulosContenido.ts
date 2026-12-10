@@ -10,38 +10,89 @@
  *    ENCENDIDO; nacen apagados y se encienden por grupo.
  * `moduloEsOptIn` desambigua ambas semánticas sobre el mismo mapa.
  */
+/** Quién nota que el módulo está encendido. Se dice en pantalla al configurarlo. */
+export type Audiencia = 'alumnos' | 'profesor';
+
 export interface ModuloContenido {
   key: string;
   label: string;
   icon: string;
+  /** Qué pasa al encenderlo, en una línea y en palabras del profesor. */
+  descripcion: string;
+  audiencia: Audiencia;
   /** true = nace apagado (opt-in). Ausente/false = nace encendido. */
   optIn?: boolean;
 }
 
+/**
+ * Lo que una MATERIA (colección) puede compartir con un grupo: todo sale del
+ * contenido de esa materia. Lo que no depende de ninguna materia está en
+ * `HERRAMIENTAS_GRUPO`.
+ */
 export const MODULOS_CONTENIDO: ModuloContenido[] = [
   // La key sigue siendo `documentacion` (la usa el backend); solo cambia cómo
   // se llama en pantalla.
-  { key: 'documentacion', label: 'Wiki', icon: 'menu_book' },
-  { key: 'paginas', label: 'Páginas', icon: 'article' },
-  { key: 'competencias', label: 'Competencias', icon: 'emoji_events' },
+  {
+    key: 'documentacion', label: 'Wiki', icon: 'menu_book', audiencia: 'alumnos',
+    descripcion: 'Las guías y tutoriales publicados de la materia.',
+  },
+  {
+    key: 'paginas', label: 'Páginas', icon: 'article', audiencia: 'profesor',
+    descripcion: 'Sus páginas se ofrecen al armar actividades del calendario.',
+  },
+  // Excluyente entre materias: se elige aparte, como una sola opción.
+  {
+    key: 'competencias', label: 'Competencias', icon: 'emoji_events', audiencia: 'alumnos',
+    descripcion: 'Las competencias que se evalúan en la malla del alumno.',
+  },
   // "Actividades" es también la fuente de la malla del alumno y de su
-  // calificación acumulada: apagarlo le quita las tres cosas. La etiqueta lo
-  // dice para que no haya que saberse el modelo de datos.
-  { key: 'actividades', label: 'Actividades y malla', icon: 'assignment' },
-  { key: 'ejercicios', label: 'Ejercicios', icon: 'terminal', optIn: true },
-  { key: 'diagramas', label: 'Diagramas', icon: 'schema', optIn: true },
-  // Preguntas de entrevista. Solo la ve el profesor: encenderla NO le añade
-  // nada al alumno, al revés que el resto de módulos de esta lista.
-  { key: 'preguntas', label: 'Preguntas', icon: 'quiz', optIn: true },
-  // Actividad de Scrum. Al revés que Preguntas, encenderlo SÍ le añade una
-  // pantalla al alumno: el tablero de su equipo.
-  { key: 'scrum', label: 'Actividad de Scrum', icon: 'view_kanban', optIn: true },
-  // Happiness Door (Management 3.0). Le da al alumno su pantalla para escribir
-  // cómo le fue; el tablero con las de todos es solo del profesor.
-  { key: 'happiness', label: 'Happiness Door', icon: 'sentiment_satisfied', optIn: true },
+  // calificación acumulada: apagarlo le quita las tres cosas.
+  {
+    key: 'actividades', label: 'Actividades y malla', icon: 'assignment', audiencia: 'alumnos',
+    descripcion: 'Actividades de evaluación, la malla y la calificación acumulada.',
+  },
+  {
+    key: 'ejercicios', label: 'Ejercicios', icon: 'terminal', audiencia: 'alumnos', optIn: true,
+    descripcion: 'Ejercicios de programación que se resuelven y califican en línea.',
+  },
+  {
+    key: 'diagramas', label: 'Diagramas', icon: 'schema', audiencia: 'alumnos', optIn: true,
+    descripcion: 'Ejercicios de diagramas y un lienzo libre para dibujar.',
+  },
+  // La key sigue siendo `preguntas` (banco de preguntas de la materia); en el
+  // grupo es la dinámica de entrevistas individuales de TC2007B.
+  {
+    key: 'preguntas', label: 'Entrevistas TC2007B', icon: 'quiz', audiencia: 'alumnos', optIn: true,
+    descripcion: 'Entrevista individual por competencia con el banco de preguntas de la materia; el alumno agenda su cita.',
+  },
 ];
 
-const OPT_IN = new Set(MODULOS_CONTENIDO.filter((m) => m.optIn).map((m) => m.key));
+/**
+ * Lo que usa el GRUPO sin sacar nada de una materia. Se guarda en
+ * `Grupo.herramientas` (lista de lo encendido). Espejo de `HERRAMIENTAS_GRUPO`
+ * en `packages/api/src/models/modulos-contenido.ts`.
+ */
+export const HERRAMIENTAS_GRUPO: ModuloContenido[] = [
+  {
+    key: 'entrevistas', label: 'Entrevistas TC2005B', icon: 'record_voice_over', audiencia: 'profesor',
+    descripcion: 'Entrevistas por equipo: se agendan con los profesores y se evalúan por competencia.',
+  },
+  {
+    key: 'scrum', label: 'Actividad de Scrum', icon: 'view_kanban', audiencia: 'alumnos',
+    descripcion: 'Dinámica de Scrum: cada equipo trabaja en su tablero.',
+  },
+  {
+    key: 'happiness', label: 'Happiness Door', icon: 'sentiment_satisfied', audiencia: 'alumnos',
+    descripcion: 'Los alumnos dejan cómo les fue; tú ves el tablero con todas.',
+  },
+];
+
+/** Opt-in: los del catálogo, más Scrum y Happiness, que antes vivían en las materias. */
+const OPT_IN = new Set([
+  ...MODULOS_CONTENIDO.filter((m) => m.optIn).map((m) => m.key),
+  'scrum',
+  'happiness',
+]);
 
 /** ¿El módulo es opt-in (default apagado)? */
 export function moduloEsOptIn(moduloKey: string): boolean {

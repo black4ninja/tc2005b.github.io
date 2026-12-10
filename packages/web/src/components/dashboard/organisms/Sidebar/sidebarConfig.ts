@@ -136,8 +136,11 @@ export function getSidebarItems(
 /**
  * Menú contextual del detalle de grupo.
  *
- * Ojo con los dos "entrevistas", que no son lo mismo:
- *  - "Entrevistas" → página interna de gestión (`/admin/grupos/:id/entrevistas`).
+ * Ojo con las tres "entrevistas", que no son lo mismo:
+ *  - "Entrevistas TC2005B" → por equipo, con profesores (`/admin/grupos/:id/entrevistas`).
+ *    Es una herramienta del grupo: sale solo si está encendida.
+ *  - "Entrevistas TC2007B" → individuales con el banco de preguntas de la
+ *    materia (`/admin/grupos/:id/preguntas`; módulo `preguntas`).
  *  - "Agendar Entrevistas" → enlace EXTERNO a la agenda del grupo (una hoja de
  *    cálculo, normalmente). Solo aparece si el grupo tiene URL.
  */
@@ -147,10 +150,12 @@ export function getGrupoDetailItems(
   ejerciciosHref: string | null = null,
   /** Ruta del roster de Preguntas; null si ninguna materia lo tiene encendido. */
   preguntasHref: string | null = null,
-  /** Ruta de Actividad de Scrum; null si ninguna materia lo tiene encendido. */
+  /** Ruta de Actividad de Scrum; null si el grupo no tiene la herramienta. */
   scrumHref: string | null = null,
-  /** Ruta del Happiness Door; null si ninguna materia lo tiene encendido. */
+  /** Ruta del Happiness Door; null si el grupo no tiene la herramienta. */
   happinessHref: string | null = null,
+  /** Ruta de Entrevistas TC2005B; null si el grupo no tiene la herramienta. */
+  entrevistasHref: string | null = null,
 ): SidebarItem[] {
   const items: SidebarItem[] = [
     { label: 'Calendario', icon: 'calendar_month', path: `/admin/grupos/${grupoId}/calendario` },
@@ -162,12 +167,13 @@ export function getGrupoDetailItems(
     { label: 'Actividades Evaluación', icon: 'assignment', path: `/admin/grupos/${grupoId}/actividades-evaluacion` },
     { label: 'Plan de Evaluación', icon: 'checklist', path: `/admin/grupos/${grupoId}/plan-evaluacion` },
     { label: 'Equipos', icon: 'group_work', path: `/admin/grupos/${grupoId}/equipos` },
-    { label: 'Entrevistas', icon: 'record_voice_over', path: `/admin/grupos/${grupoId}/entrevistas` },
   ];
-  // Justo debajo de "Entrevistas", que es donde se usan: son las preguntas que
-  // se plantean en ellas. Solo si alguna materia del grupo lo tiene encendido.
+  if (entrevistasHref) {
+    items.push({ label: 'Entrevistas TC2005B', icon: 'record_voice_over', path: entrevistasHref });
+  }
+  // Solo si alguna materia del grupo tiene encendido el módulo `preguntas`.
   if (preguntasHref) {
-    items.push({ label: 'Preguntas', icon: 'quiz', path: preguntasHref });
+    items.push({ label: 'Entrevistas TC2007B', icon: 'quiz', path: preguntasHref });
   }
   // Junto a Equipos sería lo natural, pero va aquí: los equipos de Scrum se
   // rehacen en cada dinámica y no son los del proyecto semestral. Ponerlos
