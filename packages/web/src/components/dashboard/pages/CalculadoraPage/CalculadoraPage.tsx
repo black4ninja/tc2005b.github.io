@@ -16,22 +16,20 @@ interface Materia {
 
 /** Lo que el alumno escribe: se queda en SU navegador. */
 interface Captura {
-  /** Valores reales de los rubros adicionales (p. ej. su examen de Canvas). */
-  reales: Record<string, number>;
   escenario: Escenario;
   /** La calificación a la que quiere llegar. */
   meta: number;
 }
 
 const META_INICIAL = 70;
-const capturaVacia = (): Captura => ({ reales: {}, escenario: escenarioVacio(), meta: META_INICIAL });
+const capturaVacia = (): Captura => ({ escenario: escenarioVacio(), meta: META_INICIAL });
 
 function leerCaptura(clave: string | null): Captura {
   if (!clave) return capturaVacia();
   try {
     const guardada = JSON.parse(localStorage.getItem(clave) ?? 'null');
     if (!guardada?.escenario) return capturaVacia();
-    return { reales: guardada.reales ?? {}, escenario: { ...escenarioVacio(), ...guardada.escenario }, meta: guardada.meta ?? META_INICIAL };
+    return { escenario: { ...escenarioVacio(), ...guardada.escenario }, meta: guardada.meta ?? META_INICIAL };
   } catch {
     return capturaVacia();
   }
@@ -90,7 +88,7 @@ function Actividad({ a, escenario, onCambiar }: { a: ItemActividad; escenario: E
     <li className={styles.elemento}>
       <label htmlFor={id} className={styles.elementoNombre}>{a.nombre}</label>
       <span className={styles.conSufijo}>
-        <input id={id} className={styles.control} type="number" inputMode="decimal" min={0} max={100} step={5}
+        <input id={id} className={styles.control} type="number" inputMode="decimal" min={0} max={100} step={1}
           placeholder={`${pctReal} (real)`}
           value={a.id in escenario.actividades ? escenario.actividades[a.id] : ''}
           onChange={(e) => onCambiar(leerNumero(e.target.value))} />
@@ -159,27 +157,13 @@ const colorDe = (i: number) => COLORES[i % COLORES.length];
 
 interface Cifra { score: number; aporte: number; penalizaciones?: number }
 
-/** «Llevo __ / 100»: el valor real de un adicional, que escribe el alumno. */
-function CampoLlevo({ r, valor, onCambiar }: { r: RubroResuelto; valor: number | undefined; onCambiar: (v: number | null) => void }) {
-  const id = useId();
-  const escala = r.escala ?? 100;
-  return (
-    <label className={styles.llevo} htmlFor={id}>
-      <span>{r.descripcion || 'Llevo'}</span>
-      <input id={id} className={styles.llevoInput} type="number" inputMode="decimal" min={0} max={escala}
-        placeholder="—" value={valor ?? ''} onChange={(e) => onCambiar(leerNumero(e.target.value))} />
-      <span>/ {num(escala)}</span>
-    </label>
-  );
-}
-
 function Deslizador({ rubro, esc, onCambiar }: { rubro: RubroResuelto; esc: Cifra; onCambiar: (v: number) => void }) {
   const id = useId();
   const v = Math.round(esc.score);
   return (
     <div className={styles.deslizador}>
       <label htmlFor={id}>¿Y si sacas…?</label>
-      <input id={id} type="range" min={0} max={100} step={5} value={v}
+      <input id={id} type="range" min={0} max={100} step={1} value={v}
         aria-valuetext={`${v} % del rubro: ${num(esc.aporte)} de ${num(rubro.peso)} puntos`}
         onChange={(e) => onCambiar(Number(e.target.value))} />
       <output htmlFor={id} className={styles.deslizadorValor}>{v} %</output>
@@ -196,6 +180,7 @@ function LineaRubro({ rubro, color, real, esc, captura, cambiar }: {
       <div className={styles.lineaCabeza}>
         <span className={styles.lineaNombre}>{rubro.nombre}</span>
         <span className={styles.peso}>{num(rubro.peso)} %</span>
+        {rubro.tipo === 'adicional' && <span className={styles.fuera}>{rubro.descripcion || 'Fuera de la plataforma'}</span>}
         <span className={styles.lineaPts}>
           {num(real.aporte)} → <strong>{num(esc.aporte)}</strong> <span className={styles.de}>/ {num(rubro.peso)} pts</span>
         </span>
@@ -204,10 +189,6 @@ function LineaRubro({ rubro, color, real, esc, captura, cambiar }: {
         <p className={styles.nota}><Icon name="warning" size="sm" /> {real.penalizaciones} sanción(es): −30 % al rubro cada una.</p>
       )}
       <div className={styles.lineaControles}>
-        {rubro.tipo === 'adicional' && (
-          <CampoLlevo r={rubro} valor={captura.reales[rubro.id]}
-            onCambiar={(v) => cambiar((c) => ({ ...c, reales: poner(c.reales, rubro.id, v) }))} />
-        )}
         <Deslizador rubro={rubro} esc={esc} onCambiar={setRubro} />
       </div>
       {rubro.tipo !== 'adicional' && <Detalle rubro={rubro} captura={captura} cambiar={cambiar} />}
@@ -299,12 +280,12 @@ function CalculadoraMateria({ materia, clave }: { materia: Materia; clave: strin
     return next;
   });
 
-  const real = useMemo(() => calcularPlan(materia.rubros, captura.reales), [materia, captura.reales]);
+  const real = useMemo(() => calcularPlan(materia.rubros, {}), [materia]);
   const esc = useMemo(
-    () => calcularPlan(aplicarEscenario(materia.rubros, captura.escenario), { ...captura.reales, ...captura.escenario.adicionales }, captura.escenario.rubros),
+    () => calcularPlan(aplicarEscenario(materia.rubros, captura.escenario), captura.escenario.adicionales, captura.escenario.rubros),
     [materia, captura],
   );
-  const pendiente = useMemo(() => pesoPendiente(materia.rubros, captura.reales), [materia, captura.reales]);
+  const pendiente = useMemo(() => pesoPendiente(materia.rubros, {}), [materia]);
 
   return (
     <div className={styles.layout}>
@@ -421,7 +402,7 @@ function claveLocal(esStaff: boolean, userId: string | undefined, grupoId: strin
 
 const SUBTITULO = {
   staff: 'Elige a un alumno para estimar con él su calificación final. Se cargan sus valores reales de la plataforma; lo que escribas aquí no se guarda.',
-  alumno: 'Tu calificación real según el plan de la materia, y un escenario para probar «¿y si mejoro…?». El escenario nunca cambia tus calificaciones reales. Lo que escribes se guarda solo en este navegador.',
+  alumno: 'Tu calificación real según el plan de la materia, y un escenario para probar «¿y si mejoro…?». El escenario nunca cambia tus calificaciones reales y se guarda solo en este navegador.',
 };
 
 /**
@@ -429,7 +410,8 @@ const SUBTITULO = {
  * calculadora`) y para el profesor (`/admin/grupos/:id/calculadora`), que elige
  * a un alumno y hace la corrida con sus valores reales de la plataforma.
  *
- * Lo que el alumno escribe (adicionales reales y su escenario) se guarda solo
+ * Lo real es solo lo de la plataforma; lo que no está en ella (adicionales) se
+ * estima en el escenario. El escenario y la meta del alumno se guardan solo
  * en su navegador. En la corrida del profesor no se guarda nada.
  */
 export default function CalculadoraPage() {
@@ -456,6 +438,10 @@ export default function CalculadoraPage() {
       <header className={styles.header}>
         <h1 className={styles.pageTitle}>Calculadora de calificación</h1>
         <p className={styles.subtitulo}>{SUBTITULO[esStaff ? 'staff' : 'alumno']}</p>
+        <p className={styles.aviso} role="note">
+          <Icon name="info" size="sm" />
+          <span><strong>Es un estimado.</strong> Puede diferir de la calificación oficial (por ejemplo, la de Canvas). La que cuenta es la que publica tu profesor.</span>
+        </p>
       </header>
       {esStaff && <SelectorAlumno alumnos={alumnos} valor={alumnoId} onCambiar={setAlumnoId} />}
       {error && <div className={styles.error} role="alert">{error}</div>}

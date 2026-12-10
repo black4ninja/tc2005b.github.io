@@ -21,7 +21,7 @@ type Opciones = Record<TipoPlataforma, Opcion[]>;
 const TIPOS: { valor: Tipo; label: string; ayuda: string; icono: string }[] = [
   { valor: 'competencias', label: 'Competencias', ayuda: 'De la plataforma: lo que vale hoy cada una.', icono: 'emoji_events' },
   { valor: 'actividades', label: 'Actividades', ayuda: 'De la plataforma: lo ganado sobre lo planeado.', icono: 'assignment' },
-  { valor: 'adicional', label: 'Adicional', ayuda: 'Algo que la plataforma no tiene (p. ej. un examen de Canvas): lo escribe el alumno.', icono: 'edit_note' },
+  { valor: 'adicional', label: 'Adicional', ayuda: 'Algo que la plataforma no tiene (p. ej. un examen de Canvas): el alumno lo estima en su escenario.', icono: 'edit_note' },
 ];
 
 const nuevoId = () => Math.random().toString(36).slice(2, 10);
@@ -451,8 +451,8 @@ function Editor({ plan, problema, pie, onCambiar, onMover, onQuitar, onAgregar }
 /**
  * Plan de la calculadora de calificación de una materia (Contenidos → materia
  * → Calculadora). Vale para todos los grupos que la tienen. Rubros que suman
- * 100 %: de competencias o actividades elegidas, o adicionales que escribe el
- * alumno (lo que la plataforma no tiene, como Canvas).
+ * 100 %: de competencias o actividades elegidas, o adicionales que el alumno
+ * estima (lo que la plataforma no tiene, como Canvas).
  */
 export default function CalculadoraConfigPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -499,7 +499,7 @@ export default function CalculadoraConfigPage() {
         <p className={styles.subtitulo}>
           Arma el plan con el que tus alumnos estiman su calificación final. Vale para todos los grupos de esta
           materia. Incluye lo que no está en la plataforma (Canvas, exámenes…) como rubro <strong>adicional</strong>:
-          el alumno escribe su valor.
+          el alumno lo estima en su escenario.
         </p>
       </header>
 
