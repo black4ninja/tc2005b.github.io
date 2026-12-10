@@ -21,7 +21,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
   pasos: 1) materias del grupo y qué comparte cada una, 2) de qué materia salen
   las competencias (una sola opción, en vez de casillas que se apagaban solas en
   otras materias) y 3) herramientas del grupo. Cada opción dice qué hace y quién
-  la ve («Lo ven los alumnos» / «Solo profesor»), avisa de cambios sin guardar y
+  la ve («Profesor y alumnos» o «Solo profesor»), y qué hace cada parte cuando la usan distinto, avisa de cambios sin guardar y
   pide confirmación antes de descartarlos. Interruptores accesibles
   (`role="switch"`, estado también en texto, áreas de 44 px, foco visible).
 - **«Preguntas» se llama ahora «Entrevistas TC2007B»** en el menú del grupo, en

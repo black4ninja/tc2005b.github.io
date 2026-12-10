@@ -11,7 +11,7 @@
  * `moduloEsOptIn` desambigua ambas semánticas sobre el mismo mapa.
  */
 /** Quién nota que el módulo está encendido. Se dice en pantalla al configurarlo. */
-export type Audiencia = 'alumnos' | 'profesor';
+export type Audiencia = 'alumnos' | 'profesor' | 'ambos';
 
 export interface ModuloContenido {
   key: string;
@@ -20,6 +20,10 @@ export interface ModuloContenido {
   /** Qué pasa al encenderlo, en una línea y en palabras del profesor. */
   descripcion: string;
   audiencia: Audiencia;
+  /** Qué hace el profesor con él, cuando cada parte lo usa distinto. */
+  paraProfesor?: string;
+  /** Qué hace el alumno con él, cuando cada parte lo usa distinto. */
+  paraAlumnos?: string;
   /** true = nace apagado (opt-in). Ausente/false = nace encendido. */
   optIn?: boolean;
 }
@@ -33,7 +37,7 @@ export const MODULOS_CONTENIDO: ModuloContenido[] = [
   // La key sigue siendo `documentacion` (la usa el backend); solo cambia cómo
   // se llama en pantalla.
   {
-    key: 'documentacion', label: 'Wiki', icon: 'menu_book', audiencia: 'alumnos',
+    key: 'documentacion', label: 'Wiki', icon: 'menu_book', audiencia: 'ambos',
     descripcion: 'Las guías y tutoriales publicados de la materia.',
   },
   {
@@ -48,22 +52,26 @@ export const MODULOS_CONTENIDO: ModuloContenido[] = [
   // "Actividades" es también la fuente de la malla del alumno y de su
   // calificación acumulada: apagarlo le quita las tres cosas.
   {
-    key: 'actividades', label: 'Actividades y malla', icon: 'assignment', audiencia: 'alumnos',
+    key: 'actividades', label: 'Actividades y malla', icon: 'assignment', audiencia: 'ambos',
     descripcion: 'Actividades de evaluación, la malla y la calificación acumulada.',
+    paraProfesor: 'calificas actividades y competencias.',
+    paraAlumnos: 'ven su malla y su calificación.',
   },
   {
-    key: 'ejercicios', label: 'Ejercicios', icon: 'terminal', audiencia: 'alumnos', optIn: true,
+    key: 'ejercicios', label: 'Ejercicios', icon: 'terminal', audiencia: 'ambos', optIn: true,
     descripcion: 'Ejercicios de programación que se resuelven y califican en línea.',
   },
   {
-    key: 'diagramas', label: 'Diagramas', icon: 'schema', audiencia: 'alumnos', optIn: true,
+    key: 'diagramas', label: 'Diagramas', icon: 'schema', audiencia: 'ambos', optIn: true,
     descripcion: 'Ejercicios de diagramas y un lienzo libre para dibujar.',
   },
   // La key sigue siendo `preguntas` (banco de preguntas de la materia); en el
   // grupo es la dinámica de entrevistas individuales de TC2007B.
   {
-    key: 'preguntas', label: 'Entrevistas TC2007B', icon: 'quiz', audiencia: 'alumnos', optIn: true,
-    descripcion: 'Entrevista individual por competencia con el banco de preguntas de la materia; el alumno agenda su cita.',
+    key: 'preguntas', label: 'Entrevistas TC2007B', icon: 'quiz', audiencia: 'ambos', optIn: true,
+    descripcion: 'Entrevista individual por competencia con el banco de preguntas de la materia.',
+    paraProfesor: 'asignas preguntas, las proyectas y calificas.',
+    paraAlumnos: 'agendan su cita.',
   },
 ];
 
@@ -74,16 +82,20 @@ export const MODULOS_CONTENIDO: ModuloContenido[] = [
  */
 export const HERRAMIENTAS_GRUPO: ModuloContenido[] = [
   {
-    key: 'entrevistas', label: 'Entrevistas TC2005B', icon: 'record_voice_over', audiencia: 'profesor',
-    descripcion: 'Entrevistas por equipo: se agendan con los profesores y se evalúan por competencia.',
+    key: 'entrevistas', label: 'Entrevistas TC2005B', icon: 'record_voice_over', audiencia: 'ambos',
+    descripcion: 'Entrevistas por equipo con los profesores, evaluadas por competencia.',
   },
   {
-    key: 'scrum', label: 'Actividad de Scrum', icon: 'view_kanban', audiencia: 'alumnos',
-    descripcion: 'Dinámica de Scrum: cada equipo trabaja en su tablero.',
+    key: 'scrum', label: 'Actividad de Scrum', icon: 'view_kanban', audiencia: 'ambos',
+    descripcion: 'Dinámica de Scrum por equipos.',
+    paraProfesor: 'configuras las dinámicas y sigues los tableros.',
+    paraAlumnos: 'trabajan en el tablero de su equipo.',
   },
   {
-    key: 'happiness', label: 'Happiness Door', icon: 'sentiment_satisfied', audiencia: 'alumnos',
-    descripcion: 'Los alumnos dejan cómo les fue; tú ves el tablero con todas.',
+    key: 'happiness', label: 'Happiness Door', icon: 'sentiment_satisfied', audiencia: 'ambos',
+    descripcion: 'Retroalimentación de cómo les fue en la sesión.',
+    paraProfesor: 'ves el tablero con todas las respuestas.',
+    paraAlumnos: 'escriben cómo les fue.',
   },
 ];
 

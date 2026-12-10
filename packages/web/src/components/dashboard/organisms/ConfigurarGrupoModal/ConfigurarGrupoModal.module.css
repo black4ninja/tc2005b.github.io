@@ -200,7 +200,9 @@
   color: var(--text-primary);
 }
 
+/* `display: flex` en el hijo .roles: aquí basta con un bloque. */
 .opcionDescripcion {
+  display: block;
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-secondary);
@@ -218,10 +220,28 @@
   color: var(--estado-info-color);
 }
 
-.audienciaProfesor {
+.audiencia_profesor {
   background: var(--estado-aviso-bg);
   border-color: var(--estado-aviso-border);
   color: var(--estado-aviso-color);
+}
+
+.audiencia_ambos {
+  background: var(--estado-exito-bg);
+  border-color: var(--estado-exito-border);
+  color: var(--estado-exito-color);
+}
+
+/* «Tú: …» y «Alumnos: …», cada una en su línea. */
+.roles {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.roles strong {
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .switch {

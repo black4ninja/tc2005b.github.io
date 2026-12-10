@@ -79,6 +79,12 @@ function huella(e: Estado): string {
 
 /* ------------------------------------------------------------------ */
 
+const AUDIENCIA: Record<ModuloContenido['audiencia'], string> = {
+  ambos: 'Profesor y alumnos',
+  alumnos: 'Solo alumnos',
+  profesor: 'Solo profesor',
+};
+
 interface InterruptorProps {
   modulo: ModuloContenido;
   encendido: boolean;
@@ -101,11 +107,20 @@ function Interruptor({ modulo, encendido, onCambiar, disabled }: InterruptorProp
       <span className={styles.opcionTexto}>
         <span className={styles.opcionTitulo}>
           <span id={`${id}-nombre`}>{modulo.label}</span>
-          <span className={`${styles.audiencia} ${modulo.audiencia === 'profesor' ? styles.audienciaProfesor : ''}`}>
-            {modulo.audiencia === 'profesor' ? 'Solo profesor' : 'Lo ven los alumnos'}
+          <span className={`${styles.audiencia} ${styles[`audiencia_${modulo.audiencia}`]}`}>
+            {AUDIENCIA[modulo.audiencia]}
           </span>
         </span>
-        <span id={`${id}-desc`} className={styles.opcionDescripcion}>{modulo.descripcion}</span>
+        <span id={`${id}-desc`} className={styles.opcionDescripcion}>
+          {modulo.descripcion}
+          {/* Cuando cada parte lo usa distinto, se dice qué hace cada una. */}
+          {(modulo.paraProfesor || modulo.paraAlumnos) && (
+            <span className={styles.roles}>
+              {modulo.paraProfesor && <span><strong>Tú:</strong> {modulo.paraProfesor}</span>}
+              {modulo.paraAlumnos && <span><strong>Alumnos:</strong> {modulo.paraAlumnos}</span>}
+            </span>
+          )}
+        </span>
       </span>
       <button
         id={id}
