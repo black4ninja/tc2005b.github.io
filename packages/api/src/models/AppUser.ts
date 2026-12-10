@@ -161,6 +161,11 @@ export class AppUser extends BaseModel {
     return this.getUserType() === 'profesor';
   }
 
+  /** Estudiante de prueba (ver `services/estudiante-prueba.ts`). */
+  getEsPrueba(): boolean {
+    return this.get('esPrueba') === true;
+  }
+
   /** Personal del panel (no alumno): admin o profesor. */
   isStaff(): boolean {
     return this.isAdmin() || this.isProfesor();
@@ -180,6 +185,8 @@ export class AppUser extends BaseModel {
       lastLogin: this.getLastLogin(),
       // Para que el panel del alumno sepa si debe EXIGIR el cambio o solo ofrecerlo.
       passwordAsignada: this.getPasswordAsignada(),
+      // El panel pinta la franja «Estás viendo como estudiante de prueba».
+      esPrueba: this.getEsPrueba(),
       // Preferencia de navegación: con qué grupo se le abre el panel.
       ultimoGrupoId: this.getUltimoGrupoId(),
       preferenciaTema: this.getPreferenciaTema(),

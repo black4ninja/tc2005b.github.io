@@ -6,6 +6,8 @@ import { DinamicaScrum } from '../models/DinamicaScrum.js';
 import { EquipoScrum } from '../models/EquipoScrum.js';
 import { getAlumnosDeGrupo } from '../services/grupo-alumno.service.js';
 import { denegacionScrumAlumno } from '../services/scrum-acceso.service.js';
+import { idsDePruebaDeGrupo } from '../services/estudiante-prueba.service.js';
+import { errorEquipoConPrueba, sinPrueba } from '../services/estudiante-prueba.js';
 import {
   asegurarSprint,
   cargarDinamica,
@@ -167,7 +169,11 @@ export async function companerosDeGrupo(req: Request, res: Response): Promise<vo
     if (!alumno) return;
 
     // La práctica personal es de una sola persona: no hay a quién invitar.
-    const alumnos = esScrumPersonal(grupoId) ? [] : await getAlumnosDeGrupo(grupoId);
+    // El estudiante de prueba juega solo, y a nadie se le ofrece invitarlo.
+    const [todos, prueba] = esScrumPersonal(grupoId)
+      ? [[], new Set<string>()]
+      : await Promise.all([getAlumnosDeGrupo(grupoId), idsDePruebaDeGrupo(grupoId)]);
+    const alumnos = prueba.has(alumno.id!) ? [] : sinPrueba(todos, (a) => a.alumno.id!, prueba);
     res.json({
       status: 'ok',
       companeros: alumnos
@@ -267,9 +273,10 @@ export async function invitar(req: Request, res: Response): Promise<void> {
   }
 
   try {
-    const [equipos, alumnos] = await Promise.all([
+    const [equipos, alumnos, prueba] = await Promise.all([
       equiposDeDinamica(dinamicaId),
       getAlumnosDeGrupo(grupoId),
+      idsDePruebaDeGrupo(grupoId),
     ]);
     const equipo = equipos[0];
     if (!equipo) {
@@ -287,6 +294,11 @@ export async function invitar(req: Request, res: Response): Promise<void> {
     }
 
     const finales = new Set([...equipo.getMiembroIds(), ...nuevos]);
+    const mezcla = errorEquipoConPrueba([...finales], prueba);
+    if (mezcla) {
+      error(res, 409, mezcla);
+      return;
+    }
     if (finales.size > MAX_INVITADOS) {
       error(res, 409, `En una partida no caben más de ${MAX_INVITADOS} personas`);
       return;

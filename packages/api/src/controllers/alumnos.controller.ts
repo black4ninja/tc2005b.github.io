@@ -74,6 +74,8 @@ export async function buscarAlumnos(req: Request, res: Response): Promise<void> 
     const porCampo = (campo: string) => {
       const query = BaseModel.queryActive<AppUser>('AppUser');
       query.equalTo('userType' as any, 'alumno' as any);
+      // Los estudiantes de prueba son de un solo grupo: fuera de las listas globales.
+      query.notEqualTo('esPrueba' as any, true as any);
       query.matches(campo as any, patron as any);
       return query;
     };
@@ -128,6 +130,11 @@ export async function vincularAlumno(req: Request, res: Response): Promise<void>
     const query = BaseModel.queryActive<AppUser>('AppUser');
     query.equalTo('userType' as any, 'alumno' as any);
     const alumno = await query.get(alumnoId, { useMasterKey: true });
+    // El estudiante de prueba es de su grupo y de nadie más.
+    if (alumno.get('esPrueba') === true) {
+      res.status(400).json({ status: 'error', message: 'Un estudiante de prueba no se vincula a otros grupos' });
+      return;
+    }
 
     const link = await findGrupoAlumnoLink(alumno.id, grupoId);
     if (link && link.get('exists') === true && link.get('active') === true) {

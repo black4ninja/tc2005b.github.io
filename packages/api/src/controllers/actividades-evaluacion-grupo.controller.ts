@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import Parse from 'parse/node';
+import { idsPruebaEnLista, sinPrueba } from '../services/estudiante-prueba.js';
 import { BaseModel } from '../models/BaseModel.js';
 import { ActividadEvaluacionGrupo } from '../models/ActividadEvaluacionGrupo.js';
 import { plantillasDeGrupo } from '../services/grupo-colecciones.service.js';
@@ -189,20 +190,23 @@ export async function getCompletionStats(req: Request, res: Response): Promise<v
     const grupoPointer = Parse.Object.extend('Grupo').createWithoutData(grupoId) as Grupo;
 
     // Total de alumnos activos en el grupo
-    const alumnos = await getAlumnosDeGrupo(grupoId);
-    const totalAlumnos = alumnos.length;
+    // El estudiante de prueba no cuenta en las estadísticas del grupo.
+    const todos = await getAlumnosDeGrupo(grupoId);
+    const prueba = idsPruebaEnLista(todos);
+    const totalAlumnos = todos.length - prueba.size;
 
     // Solo registros con semanaCompletada > 0 (i.e. el alumno marcó algo)
     const recQuery = new Parse.Query<ActividadEvaluacionAlumno>('ActividadEvaluacionAlumno');
     recQuery.equalTo('exists' as any, true as any);
     recQuery.equalTo('grupo' as any, grupoPointer as any);
     recQuery.greaterThan('semanaCompletada' as any, 0 as any);
-    recQuery.select(['actividadGrupo'] as any);
+    recQuery.select(['actividadGrupo', 'alumno'] as any);
     recQuery.limit(10000);
     const records = await recQuery.find({ useMasterKey: true });
 
     const stats: Record<string, number> = {};
     for (const r of records) {
+      if (prueba.has(r.get('alumno')?.id)) continue;
       const ag = r.get('actividadGrupo');
       const id = ag?.id ?? ag?.objectId;
       if (!id) continue;
@@ -231,7 +235,9 @@ export async function getActividadAlumnosProgreso(req: Request, res: Response): 
       return;
     }
 
-    const alumnos = await getAlumnosDeGrupo(grupoId);
+    // Sin el estudiante de prueba: es el avance de la clase.
+    const todos = await getAlumnosDeGrupo(grupoId);
+    const alumnos = sinPrueba(todos, (a) => a.alumno.id!, idsPruebaEnLista(todos));
 
     // Buscar todos los registros de esta actividad para los alumnos del grupo
     const recQuery = new Parse.Query<ActividadEvaluacionAlumno>('ActividadEvaluacionAlumno');

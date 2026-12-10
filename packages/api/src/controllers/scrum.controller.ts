@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import Parse from 'parse/node';
+import { errorEquipoConPrueba, idsPruebaEnLista } from '../services/estudiante-prueba.js';
 import { AppUser } from '../models/AppUser.js';
 import { Grupo } from '../models/Grupo.js';
 import { EtapaScrum } from '../models/EtapaScrum.js';
@@ -391,6 +392,8 @@ async function ritualDeEtapa(
 function fotoDeEquipos(equipos: EquipoScrum[], alumnos: AlumnoConPerfil[]) {
   const asignados = new Set(equipos.flatMap((e) => e.getMiembroIds()));
   const porId = new Map(alumnos.map((a) => [a.alumno.id!, a.alumno]));
+  // El panel lo marca para que nadie lo meta con alumnos reales.
+  const prueba = idsPruebaEnLista(alumnos);
   return {
     equipos: equipos.map((e) => ({
       ...(e.toSafeJSON() as Record<string, unknown>),
@@ -399,6 +402,7 @@ function fotoDeEquipos(equipos: EquipoScrum[], alumnos: AlumnoConPerfil[]) {
         id,
         name: porId.get(id)?.get('name') ?? '',
         matricula: porId.get(id)?.get('matricula') ?? '',
+        esPrueba: prueba.has(id),
       })),
     })),
     sinEquipo: alumnos
@@ -407,6 +411,7 @@ function fotoDeEquipos(equipos: EquipoScrum[], alumnos: AlumnoConPerfil[]) {
         id: a.alumno.id,
         name: a.alumno.get('name') ?? '',
         matricula: a.alumno.get('matricula') ?? '',
+        esPrueba: prueba.has(a.alumno.id!),
       }))
       .sort((a, b) => a.name.localeCompare(b.name, 'es')),
   };
@@ -632,6 +637,14 @@ export async function asignarMiembros(req: Request, res: Response): Promise<void
       error(res, 400, 'Ninguno de esos alumnos pertenece al grupo');
       return;
     }
+    const mezcla = errorEquipoConPrueba(
+      [...new Set([...destino.getMiembroIds(), ...nuevos])],
+      idsPruebaEnLista(alumnos),
+    );
+    if (mezcla) {
+      error(res, 409, mezcla);
+      return;
+    }
 
     const veniaDeOtroEquipo = await moverMiembros(equipos, equipoId, nuevos);
 
@@ -732,7 +745,9 @@ export async function repartirAlumnos(req: Request, res: Response): Promise<void
       return;
     }
     const asignados = new Set(equipos.flatMap((e) => e.getMiembroIds()));
-    const sueltos = alumnos.filter((a) => !asignados.has(a.alumno.id!));
+    // El estudiante de prueba nunca entra al reparto: se le pone a mano, solo.
+    const prueba = idsPruebaEnLista(alumnos);
+    const sueltos = alumnos.filter((a) => !asignados.has(a.alumno.id!) && !prueba.has(a.alumno.id!));
     if (sueltos.length === 0) {
       error(res, 409, 'No queda nadie sin equipo');
       return;

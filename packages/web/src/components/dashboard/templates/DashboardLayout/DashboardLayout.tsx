@@ -10,6 +10,7 @@ import { AgendaSidebarProvider } from '../../../../context/AgendaSidebarContext'
 import styles from './DashboardLayout.module.css';
 import type { DashboardRole } from '../../../../types/dashboard';
 import ErrorBoundary from '../../../common/ErrorBoundary/ErrorBoundary';
+import FranjaPrueba from '../../organisms/FranjaPrueba/FranjaPrueba';
 
 interface DashboardLayoutProps {
   role: DashboardRole;
@@ -51,7 +52,11 @@ export default function DashboardLayout({ role }: DashboardLayoutProps) {
             <DashboardHeader role={effectiveRole} collapsed={collapsed} onToggleSidebar={toggle} />
             <main
               className={styles.content}
-              style={{ marginLeft: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)' }}
+              style={{
+                marginLeft: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)',
+                // Que la franja de la vista de prueba no tape el final de la página.
+                ...(user?.esPrueba ? { paddingBottom: 96 } : {}),
+              }}
             >
               {/* Por dentro del layout, para conservar menú y cabecera: desde
                   una sección rota se puede ir a otra sin recargar. */}
@@ -59,6 +64,7 @@ export default function DashboardLayout({ role }: DashboardLayoutProps) {
                 <Outlet />
               </ErrorBoundary>
             </main>
+            <FranjaPrueba collapsed={collapsed} />
           </div>
           </AgendaSidebarProvider>
         </EjerciciosNavProvider>

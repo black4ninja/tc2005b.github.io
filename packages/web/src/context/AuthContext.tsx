@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { ReactNode } from 'react';
 
 interface AppUserData {
@@ -29,6 +29,8 @@ interface AppUserData {
   passwordAsignada?: boolean;
   /** Último grupo que tenía abierto; con qué grupo se le reabre el panel. */
   ultimoGrupoId?: string;
+  /** Estudiante de prueba: el panel pinta la franja para volver a la sesión del profesor. */
+  esPrueba?: boolean;
 }
 
 interface AuthContextType {
@@ -40,12 +42,34 @@ interface AuthContextType {
   logout: () => Promise<void>;
   fetchMe: () => Promise<void>;
   updateUser: (patch: Partial<AppUserData>) => void;
+  /** Cambia a la sesión del estudiante de prueba guardando la del profesor. */
+  entrarComoPrueba: (sessionToken: string, user: AppUserData, volverA: string) => Promise<void>;
+  /** Cierra la sesión de prueba y vuelve a la del profesor. Devuelve a dónde regresar. */
+  salirDePrueba: () => Promise<string>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
 const API_BASE = '/api';
 const TOKEN_KEY = 'session_token';
+/** La sesión del profesor mientras mira como estudiante de prueba. */
+const TOKEN_STAFF_KEY = 'session_token_staff';
+/** A dónde volver al salir de la vista de estudiante. */
+const VOLVER_KEY = 'prueba_volver';
+
+/** Lee de localStorage sin romper si está bloqueado (modo privado, etc.). */
+function leer(clave: string): string | null {
+  try {
+    return localStorage.getItem(clave);
+  } catch {
+    return null;
+  }
+}
+
+/** La sesión del profesor guardada mientras mira como estudiante de prueba. */
+export function tokenDelProfesor(): string | null {
+  return leer(TOKEN_STAFF_KEY);
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUserData | null>(null);
@@ -55,14 +79,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(!!localStorage.getItem(TOKEN_KEY));
 
   const login = useCallback((token: string, userData: AppUserData) => {
+    // Un inicio de sesión normal descarta cualquier sesión de profesor guardada
+    // de una vista de estudiante anterior. La de prueba se marca después.
+    if (!userData.esPrueba) {
+      localStorage.removeItem(TOKEN_STAFF_KEY);
+      localStorage.removeItem(VOLVER_KEY);
+    }
     localStorage.setItem(TOKEN_KEY, token);
     setSessionToken(token);
     setUser(userData);
   }, []);
 
   const logout = useCallback(async () => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) {
+    // «Cerrar sesión» cierra TODO, también la del profesor guardada mientras
+    // mira como estudiante: en una computadora compartida no puede quedar
+    // abierta. Para volver a la suya está «Salir de la vista».
+    const tokens = [localStorage.getItem(TOKEN_KEY), leer(TOKEN_STAFF_KEY)].filter((t): t is string => !!t);
+    for (const token of tokens) {
       try {
         await fetch(`${API_BASE}/auth/logout`, {
           method: 'POST',
@@ -73,6 +106,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Ignore errors on logout
       }
     }
+    localStorage.removeItem(TOKEN_STAFF_KEY);
+    localStorage.removeItem(VOLVER_KEY);
     localStorage.removeItem(TOKEN_KEY);
     setSessionToken(null);
     setUser(null);
@@ -96,6 +131,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       if (!res.ok) {
+        // Si caducó la sesión de prueba, se vuelve a la del profesor en vez de
+        // dejarlo fuera del panel.
+        const staff = leer(TOKEN_STAFF_KEY);
+        localStorage.removeItem(TOKEN_STAFF_KEY);
+        if (staff && staff !== token) {
+          localStorage.setItem(TOKEN_KEY, staff);
+          setSessionToken(staff);
+          await fetchMeRef.current();
+          return;
+        }
         localStorage.removeItem(TOKEN_KEY);
         setSessionToken(null);
         setUser(null);
@@ -111,6 +156,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const fetchMeRef = useRef(fetchMe);
+  fetchMeRef.current = fetchMe;
+
+  const entrarComoPrueba = useCallback(async (token: string, userData: AppUserData, volverA: string) => {
+    const actual = localStorage.getItem(TOKEN_KEY);
+    // Solo se guarda la del profesor la primera vez: entrar dos veces seguidas
+    // no debe pisarla con la de prueba.
+    if (actual && !leer(TOKEN_STAFF_KEY)) localStorage.setItem(TOKEN_STAFF_KEY, actual);
+    localStorage.setItem(VOLVER_KEY, volverA);
+    login(token, userData);
+    // `/auth/me` deja la cookie con la sesión de prueba: el visor del wiki la usa.
+    await fetchMeRef.current();
+  }, [login]);
+
+  const salirDePrueba = useCallback(async () => {
+    const prueba = localStorage.getItem(TOKEN_KEY);
+    const staff = leer(TOKEN_STAFF_KEY);
+    const volverA = leer(VOLVER_KEY) ?? '/admin';
+    if (prueba) {
+      try {
+        await fetch(`${API_BASE}/auth/logout`, {
+          method: 'POST',
+          headers: { 'x-session-token': prueba },
+          credentials: 'include',
+        });
+      } catch {
+        // Si falla, la sesión de prueba caduca sola en unas horas.
+      }
+    }
+    localStorage.removeItem(TOKEN_STAFF_KEY);
+    localStorage.removeItem(VOLVER_KEY);
+    if (staff) {
+      localStorage.setItem(TOKEN_KEY, staff);
+      setSessionToken(staff);
+      await fetchMeRef.current();
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+      setSessionToken(null);
+      setUser(null);
+    }
+    return volverA;
   }, []);
 
   useEffect(() => {
@@ -132,6 +220,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         fetchMe,
         updateUser,
+        entrarComoPrueba,
+        salirDePrueba,
       }}
     >
       {children}

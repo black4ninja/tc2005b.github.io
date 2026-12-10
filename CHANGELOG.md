@@ -8,6 +8,27 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Estudiante de prueba («Ver como estudiante», como en Canvas).** Dentro de
+  cualquier grupo, el botón «Ver como estudiante» de la cabecera crea (si
+  falta) el estudiante de prueba del profesor en ese grupo —uno por profesor y
+  grupo, con perfil completo y su malla— y entra con su sesión para ver lo que
+  ve un alumno. Una franja fija recuerda que es la vista de prueba y permite
+  **Reiniciar** (borra todo lo que hizo y le deja la malla limpia) y **Salir**
+  (vuelve a la sesión del profesor donde estaba). Desde el panel se le evalúa y
+  se le asignan cosas como a cualquier alumno, con la etiqueta «Prueba».
+  - Los alumnos no lo ven: fuera de los compañeros de Scrum y sus
+    invitaciones, sin nombre en la agenda de entrevistas, fuera del tablero e
+    histórico del Happiness Door y de las búsquedas globales.
+  - En Scrum y Equipos solo puede estar en un equipo propio; nunca entra al
+    reparto automático.
+  - No cuenta en el avance de actividades, el resumen de competencias ni el
+    ZIP de mallas.
+  - Seguridad: sin contraseña ni enlace mágico (solo se entra desde el panel),
+    sesión de 4 h que no se alarga y se cierra si el profesor pierde el acceso
+    al grupo; no se le puede vincular a otro grupo; «Cerrar sesión» cierra
+    también la del profesor.
+  - Endpoints: `POST /admin/grupos/:grupoId/estudiante-prueba/entrar` y
+    `.../reiniciar`.
 - **Herramientas del grupo.** Actividad de Scrum, Happiness Door y Entrevistas
   TC2005B ya no cuelgan de una materia: se encienden en el grupo
   (`Grupo.herramientas`) y funcionan aunque el grupo no tenga materia.

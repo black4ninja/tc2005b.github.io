@@ -10,6 +10,7 @@ import { competenciasDeGrupo, moduloActivoEnGrupo } from '../services/grupo-cole
 import { celdaResumen } from '../services/competencias-resumen.js';
 import { esPenalizacion, PENALIZACION_VALOR, sumarPuntosCompetencias } from '@tc2005b/evaluacion';
 import { registrarLog } from '../models/AuditLog.js';
+import { registrosDeCompetencias } from '../services/malla-alumno.service.js';
 
 export async function crearCompetenciasAlumno(req: Request, res: Response): Promise<void> {
   const { grupoId } = req.params;
@@ -65,19 +66,7 @@ export async function crearCompetenciasAlumno(req: Request, res: Response): Prom
         continue;
       }
 
-      for (const comp of competencias) {
-        const registro = new CompetenciaAlumno().initDefaults();
-        registro.setGrupo(grupoPointer);
-        registro.setAlumno(alumno);
-        registro.setCompetencia(comp);
-        // Numérico: con `'0'` Parse rechazaba el lote entero y «Crear mallas»
-        // no funcionaba en absoluto.
-        registro.setValorPeriodo1(0);
-        registro.setValorPeriodo2(0);
-        registro.setRetroPeriodo1('');
-        registro.setRetroPeriodo2('');
-        toSave.push(registro);
-      }
+      toSave.push(...registrosDeCompetencias(alumno, grupoPointer, competencias));
       created++;
     }
 
@@ -190,6 +179,7 @@ export async function getResumenCompetenciasGrupo(req: Request, res: Response): 
     query.equalTo('exists' as any, true as any);
     query.equalTo('grupo' as any, grupoPointer as any);
     query.include('competencia' as any);
+    query.include('alumno' as any);
     query.limit(10000);
     const [registros, porIntentos] = await Promise.all([
       query.find({ useMasterKey: true }),
@@ -212,6 +202,8 @@ export async function getResumenCompetenciasGrupo(req: Request, res: Response): 
 
     const alumnos = new Map<string, Record<string, unknown>>();
     for (const r of registros) {
+      // El resumen es la foto de la clase: el estudiante de prueba no entra.
+      if (r.getAlumno()?.get('esPrueba') === true) continue;
       const alumnoId = r.getAlumno()?.id;
       const compId = r.getCompetencia()?.id;
       if (!alumnoId || !compId) continue;

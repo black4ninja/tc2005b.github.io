@@ -68,6 +68,8 @@ export interface Persona {
   id: string;
   name: string;
   matricula?: string;
+  /** Estudiante de prueba: solo puede ir en un equipo propio (lo valida el API). */
+  esPrueba?: boolean;
 }
 
 export interface Epica {
