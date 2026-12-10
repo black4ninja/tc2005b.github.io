@@ -77,3 +77,19 @@ export function idsPruebaEnLista(
 ): Set<string> {
   return new Set(lista.filter((a) => a.alumno.get('esPrueba') === true).map((a) => a.alumno.id!));
 }
+
+/**
+ * Qué hacer con una sesión al validarla. Las normales se deslizan (cada uso las
+ * alarga días); la de prueba NO: vence a las `SESION_PRUEBA_HORAS` de abrirse
+ * pase lo que pase, y cada tanto se vuelve a comprobar que el profesor que la
+ * abrió siga teniendo acceso al grupo.
+ */
+export function refrescoDeSesion(p: {
+  esPrueba: boolean;
+  ahora: number;
+  ultima: number;
+  cadaMs: number;
+}): 'nada' | 'deslizar' | 'verificar' {
+  if (p.ahora - p.ultima < p.cadaMs) return 'nada';
+  return p.esPrueba ? 'verificar' : 'deslizar';
+}

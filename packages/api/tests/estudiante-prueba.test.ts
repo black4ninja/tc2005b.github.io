@@ -11,6 +11,7 @@ import {
   venceSesionPrueba,
   SESION_PRUEBA_HORAS,
   idsPruebaEnLista,
+  refrescoDeSesion,
 } from '../src/services/estudiante-prueba.js';
 
 describe('datosEstudiantePrueba', () => {
@@ -84,5 +85,19 @@ describe('idsPruebaEnLista', () => {
   const u = (id: string, esPrueba?: boolean) => ({ alumno: { id, get: (k: string) => (k === 'esPrueba' ? esPrueba : undefined) } });
   it('reconoce a los de prueba por su marca, sin otra consulta', () => {
     expect([...idsPruebaEnLista([u('a'), u('t', true), u('b', false)])]).toEqual(['t']);
+  });
+});
+
+describe('refrescoDeSesion', () => {
+  const MIN5 = 5 * 60_000;
+  it('una sesión normal se desliza cuando toca', () => {
+    expect(refrescoDeSesion({ esPrueba: false, ahora: MIN5 + 1, ultima: 0, cadaMs: MIN5 })).toBe('deslizar');
+  });
+  it('antes de tiempo no se toca ninguna', () => {
+    expect(refrescoDeSesion({ esPrueba: false, ahora: 10, ultima: 0, cadaMs: MIN5 })).toBe('nada');
+    expect(refrescoDeSesion({ esPrueba: true, ahora: 10, ultima: 0, cadaMs: MIN5 })).toBe('nada');
+  });
+  it('la de prueba NUNCA se desliza: se vuelve a verificar al profesor', () => {
+    expect(refrescoDeSesion({ esPrueba: true, ahora: MIN5 + 1, ultima: 0, cadaMs: MIN5 })).toBe('verificar');
   });
 });

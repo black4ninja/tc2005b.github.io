@@ -5,6 +5,7 @@ import { GrupoAlumno } from '../models/GrupoAlumno.js';
 import type { Grupo } from '../models/Grupo.js';
 import type { ActividadEvaluacionGrupo } from '../models/ActividadEvaluacionGrupo.js';
 import { findGrupoAlumnoLink } from './grupo-alumno.service.js';
+import { isStaffDeGrupo } from './grupo-admin.service.js';
 import { competenciasDeGrupo } from './grupo-colecciones.service.js';
 import { registrosDeMalla, registrosDeCompetencias } from './malla-alumno.service.js';
 import { datosEstudiantePrueba, venceSesionPrueba } from './estudiante-prueba.js';
@@ -211,4 +212,19 @@ export async function reiniciarEstudiantePrueba(alumno: AppUser, grupoId: string
 
   await asegurarMalla(alumno, grupoId);
   return quitados;
+}
+
+/**
+ * ¿Sigue valiendo esta sesión de prueba? El profesor que la abrió tiene que
+ * seguir existiendo, activo y con acceso al grupo (admin, o profesor del
+ * grupo). Si a un profesor lo sacan del grupo, su vista de alumno se cierra.
+ */
+export async function sesionPruebaVigente(sesion: AppSession, alumno: AppUser): Promise<boolean> {
+  const profesorPtr = sesion.get('actuaComo') as AppUser | undefined;
+  const grupoId = (alumno.get('pruebaGrupo') as Parse.Object | undefined)?.id;
+  if (!profesorPtr?.id || !grupoId) return false;
+  const profesor = await new Parse.Query<AppUser>('AppUser').get(profesorPtr.id, M).catch(() => undefined);
+  if (!profesor || !profesor.isActive() || profesor.get('exists') === false) return false;
+  if (profesor.isAdmin()) return true;
+  return profesor.isProfesor() && isStaffDeGrupo(profesor.id!, grupoId);
 }

@@ -1,4 +1,6 @@
 import bcrypt from 'bcryptjs';
+import { refrescoDeSesion } from './estudiante-prueba.js';
+import { sesionPruebaVigente } from './estudiante-prueba.service.js';
 import { config } from '../config/index.js';
 import { AppUser, MagicToken, AppSession } from '../models/index.js';
 import { BaseModel } from '../models/BaseModel.js';
@@ -142,8 +144,20 @@ class AuthService {
     // en días, refrescar como mucho cada `REFRESCO_SESION_MS` mantiene la ventana
     // deslizante igual de viva y quita la escritura de casi todas.
     const ultima = session.getLastActivity()?.getTime() ?? 0;
-    if (Date.now() - ultima >= REFRESCO_SESION_MS) {
+    const esPrueba = user.getEsPrueba() || !!session.get('actuaComo');
+    const accion = refrescoDeSesion({ esPrueba, ahora: Date.now(), ultima, cadaMs: REFRESCO_SESION_MS });
+    if (accion === 'deslizar') {
       session.refreshActivity(config.auth.sessionExpiryDays);
+      await session.save(null, { useMasterKey: true });
+    } else if (accion === 'verificar') {
+      // La de prueba no se alarga: vence a las pocas horas de abrirse. Y se
+      // cierra si quien la abrió ya no tiene acceso al grupo.
+      if (!(await sesionPruebaVigente(session, user))) {
+        session.softDelete();
+        await session.save(null, { useMasterKey: true });
+        return null;
+      }
+      session.setLastActivity(new Date());
       await session.save(null, { useMasterKey: true });
     }
 
