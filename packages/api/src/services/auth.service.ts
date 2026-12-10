@@ -40,7 +40,9 @@ class AuthService {
       query.equalTo('email', normalizeEmail(email));
       const user = await query.first({ useMasterKey: true });
 
-      if (!user) {
+      // El estudiante de prueba no inicia sesión por su cuenta: solo se entra
+      // a él desde el panel del profesor.
+      if (!user || user.getEsPrueba()) {
         return genericResponse;
       }
 
@@ -157,7 +159,7 @@ class AuthService {
     query.equalTo('email', normalizeEmail(email));
     const user = await query.first({ useMasterKey: true });
 
-    if (!user || !user.isActive()) {
+    if (!user || !user.isActive() || user.getEsPrueba()) {
       throw new Error('Credenciales inválidas');
     }
 
