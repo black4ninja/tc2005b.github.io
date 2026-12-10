@@ -176,16 +176,30 @@ async function todos(clase: string, campo: string, valor: Parse.Object): Promise
 export async function reiniciarEstudiantePrueba(alumno: AppUser, grupoId: string): Promise<Record<string, number>> {
   // Candado: esto BORRA. Jamás debe correr sobre un alumno real.
   if (!alumno.getEsPrueba()) throw new Error('Solo se reinicia un estudiante de prueba');
-  const quitados: Record<string, number> = {};
+  const quitados: Record<string, number> = {
+    ...(await borrarLoSuyo(alumno)),
+    ...(await sacarDeEquipos(alumno)),
+    DinamicaScrum: await cerrarPartidas(alumno),
+  };
+  await soltarResponsabilidades(alumno);
+  await asegurarMalla(alumno, grupoId);
+  return quitados;
+}
 
+/** Borra de verdad las filas que son suyas (no es un alumno: no deja rastro). */
+async function borrarLoSuyo(alumno: AppUser): Promise<Record<string, number>> {
+  const quitados: Record<string, number> = {};
   for (const [clase, campo] of SUYO) {
     const filas = await todos(clase, campo, alumno);
     if (filas.length > 0) await Parse.Object.destroyAll(filas, M);
     quitados[clase] = filas.length;
   }
+  return quitados;
+}
 
-  // Equipos (de proyecto y de Scrum): se le saca. Un equipo que se queda vacío
-  // era solo suyo y se da de baja.
+/** Lo saca de los equipos; uno que se queda vacío era solo suyo y se da de baja. */
+async function sacarDeEquipos(alumno: AppUser): Promise<Record<string, number>> {
+  const quitados: Record<string, number> = {};
   for (const clase of ['Equipo', 'EquipoScrum']) {
     const equipos = await todos(clase, 'miembros', alumno);
     for (const e of equipos) {
@@ -196,22 +210,24 @@ export async function reiniciarEstudiantePrueba(alumno: AppUser, grupoId: string
     if (equipos.length > 0) await Parse.Object.saveAll(equipos, M);
     quitados[clase] = equipos.length;
   }
+  return quitados;
+}
 
-  // Historias y tarjetas de retro de las que era responsable: se quedan sin él.
+/** Historias y tarjetas de retro de las que era responsable: se quedan sin él. */
+async function soltarResponsabilidades(alumno: AppUser): Promise<void> {
   for (const clase of ['HistoriaUsuario', 'TarjetaRetro']) {
     const filas = await todos(clase, 'responsable', alumno);
     for (const f of filas) f.unset('responsable');
     if (filas.length > 0) await Parse.Object.saveAll(filas, M);
   }
+}
 
-  // Sus partidas de práctica de Scrum.
+/** Da de baja sus partidas de práctica de Scrum. */
+async function cerrarPartidas(alumno: AppUser): Promise<number> {
   const partidas = await todos('DinamicaScrum', 'propietario', alumno);
   for (const p of partidas) p.set('exists', false);
   if (partidas.length > 0) await Parse.Object.saveAll(partidas, M);
-  quitados.DinamicaScrum = partidas.length;
-
-  await asegurarMalla(alumno, grupoId);
-  return quitados;
+  return partidas.length;
 }
 
 /**
@@ -220,11 +236,16 @@ export async function reiniciarEstudiantePrueba(alumno: AppUser, grupoId: string
  * grupo). Si a un profesor lo sacan del grupo, su vista de alumno se cierra.
  */
 export async function sesionPruebaVigente(sesion: AppSession, alumno: AppUser): Promise<boolean> {
-  const profesorPtr = sesion.get('actuaComo') as AppUser | undefined;
+  const profesorId = (sesion.get('actuaComo') as AppUser | undefined)?.id;
   const grupoId = (alumno.get('pruebaGrupo') as Parse.Object | undefined)?.id;
-  if (!profesorPtr?.id || !grupoId) return false;
-  const profesor = await new Parse.Query<AppUser>('AppUser').get(profesorPtr.id, M).catch(() => undefined);
-  if (!profesor || !profesor.isActive() || profesor.get('exists') === false) return false;
-  if (profesor.isAdmin()) return true;
-  return profesor.isProfesor() && isStaffDeGrupo(profesor.id!, grupoId);
+  if (!profesorId || !grupoId) return false;
+  const profesor = await leerProfesorVivo(profesorId);
+  if (!profesor) return false;
+  return profesor.isAdmin() || (profesor.isProfesor() && isStaffDeGrupo(profesor.id!, grupoId));
+}
+
+/** El usuario, si existe y está activo; `undefined` si no. */
+async function leerProfesorVivo(id: string): Promise<AppUser | undefined> {
+  const u = await new Parse.Query<AppUser>('AppUser').get(id, M).catch(() => undefined);
+  return u && u.isActive() && u.get('exists') !== false ? u : undefined;
 }

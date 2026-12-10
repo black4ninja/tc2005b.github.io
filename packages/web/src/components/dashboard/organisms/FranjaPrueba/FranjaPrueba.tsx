@@ -13,6 +13,33 @@ import styles from './FranjaPrueba.module.css';
  *   sesión del profesor, que es quien tiene permiso.
  * - **Salir** cierra la sesión de prueba y vuelve a donde estaba el profesor.
  */
+/** Pide confirmación y reinicia con la sesión del profesor. */
+async function reiniciarEstudiantePrueba(grupoId: string): Promise<'hecho' | 'cancelado' | 'error'> {
+  const staff = tokenDelProfesor();
+  if (!staff) return 'error';
+  const ok = await confirmar({
+    titulo: '¿Reiniciar el estudiante de prueba?',
+    texto:
+      'Se borra todo lo que hizo en este grupo: citas, entregas, respuestas y calificaciones. ' +
+      'Su malla queda como nueva. No afecta a ningún alumno real.',
+    confirmar: 'Reiniciar',
+    peligro: true,
+  });
+  if (!ok) return 'cancelado';
+  try {
+    const res = await fetch(`/api/admin/grupos/${grupoId}/estudiante-prueba/reiniciar`, {
+      method: 'POST',
+      headers: { 'x-session-token': staff },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.message || 'No se pudo reiniciar');
+    return 'hecho';
+  } catch (err: any) {
+    await avisar({ titulo: 'No se reinició', texto: err.message, icono: 'error' });
+    return 'error';
+  }
+}
+
 export default function FranjaPrueba({ collapsed }: { collapsed: boolean }) {
   const { user, salirDePrueba } = useAuth();
   const navigate = useNavigate();
@@ -28,31 +55,12 @@ export default function FranjaPrueba({ collapsed }: { collapsed: boolean }) {
   }
 
   async function reiniciar() {
-    const staff = tokenDelProfesor();
-    if (!grupo || !staff) return;
-    const ok = await confirmar({
-      titulo: '¿Reiniciar el estudiante de prueba?',
-      texto:
-        'Se borra todo lo que hizo en este grupo: citas, entregas, respuestas y calificaciones. ' +
-        'Su malla queda como nueva. No afecta a ningún alumno real.',
-      confirmar: 'Reiniciar',
-      peligro: true,
-    });
-    if (!ok) return;
+    if (!grupo) return;
     setOcupado(true);
-    try {
-      const res = await fetch(`/api/admin/grupos/${grupo.id}/estudiante-prueba/reiniciar`, {
-        method: 'POST',
-        headers: { 'x-session-token': staff },
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.message || 'No se pudo reiniciar');
-      // Todo lo que hay en pantalla quedó viejo: se recarga entera.
-      window.location.reload();
-    } catch (err: any) {
-      setOcupado(false);
-      await avisar({ titulo: 'No se reinició', texto: err.message, icono: 'error' });
-    }
+    const resultado = await reiniciarEstudiantePrueba(grupo.id);
+    // Todo lo que hay en pantalla quedó viejo: se recarga entera.
+    if (resultado === 'hecho') window.location.reload();
+    else setOcupado(false);
   }
 
   return (
