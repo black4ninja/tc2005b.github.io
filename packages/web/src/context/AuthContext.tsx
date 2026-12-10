@@ -79,20 +79,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(!!localStorage.getItem(TOKEN_KEY));
 
   const login = useCallback((token: string, userData: AppUserData) => {
+    // Un inicio de sesión normal descarta cualquier sesión de profesor guardada
+    // de una vista de estudiante anterior. La de prueba se marca después.
+    if (!userData.esPrueba) {
+      localStorage.removeItem(TOKEN_STAFF_KEY);
+      localStorage.removeItem(VOLVER_KEY);
+    }
     localStorage.setItem(TOKEN_KEY, token);
     setSessionToken(token);
     setUser(userData);
   }, []);
 
   const logout = useCallback(async () => {
-    // Desde la vista de estudiante, «cerrar sesión» es volver a la del profesor:
-    // perder la suya por salir de la de prueba sería una sorpresa.
-    if (leer(TOKEN_STAFF_KEY)) {
-      await salirDePruebaRef.current();
-      return;
-    }
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) {
+    // «Cerrar sesión» cierra TODO, también la del profesor guardada mientras
+    // mira como estudiante: en una computadora compartida no puede quedar
+    // abierta. Para volver a la suya está «Salir de la vista».
+    const tokens = [localStorage.getItem(TOKEN_KEY), leer(TOKEN_STAFF_KEY)].filter((t): t is string => !!t);
+    for (const token of tokens) {
       try {
         await fetch(`${API_BASE}/auth/logout`, {
           method: 'POST',
@@ -103,6 +106,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Ignore errors on logout
       }
     }
+    localStorage.removeItem(TOKEN_STAFF_KEY);
+    localStorage.removeItem(VOLVER_KEY);
     localStorage.removeItem(TOKEN_KEY);
     setSessionToken(null);
     setUser(null);
@@ -155,7 +160,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchMeRef = useRef(fetchMe);
   fetchMeRef.current = fetchMe;
-  const salirDePruebaRef = useRef<() => Promise<string>>(async () => '/admin');
 
   const entrarComoPrueba = useCallback(async (token: string, userData: AppUserData, volverA: string) => {
     const actual = localStorage.getItem(TOKEN_KEY);
@@ -196,7 +200,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return volverA;
   }, []);
-  salirDePruebaRef.current = salirDePrueba;
 
   useEffect(() => {
     if (sessionToken) {

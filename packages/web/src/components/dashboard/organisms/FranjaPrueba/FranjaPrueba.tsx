@@ -13,7 +13,7 @@ import styles from './FranjaPrueba.module.css';
  *   sesión del profesor, que es quien tiene permiso.
  * - **Salir** cierra la sesión de prueba y vuelve a donde estaba el profesor.
  */
-export default function FranjaPrueba() {
+export default function FranjaPrueba({ collapsed }: { collapsed: boolean }) {
   const { user, salirDePrueba } = useAuth();
   const navigate = useNavigate();
   const [ocupado, setOcupado] = useState(false);
@@ -56,7 +56,12 @@ export default function FranjaPrueba() {
   }
 
   return (
-    <aside className={styles.franja} aria-label="Vista de estudiante de prueba">
+    <aside
+      className={styles.franja}
+      aria-label="Vista de estudiante de prueba"
+      // Empieza donde acaba el menú lateral, como la cabecera.
+      style={{ left: collapsed ? 'var(--sidebar-width-collapsed)' : 'var(--sidebar-width)' }}
+    >
       <span className={`material-icons ${styles.icono}`} aria-hidden="true">visibility</span>
       <p className={styles.texto}>
         <strong>Estás viendo como estudiante de prueba</strong>

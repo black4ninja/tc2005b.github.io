@@ -64,7 +64,7 @@ export default function DashboardLayout({ role }: DashboardLayoutProps) {
                 <Outlet />
               </ErrorBoundary>
             </main>
-            <FranjaPrueba />
+            <FranjaPrueba collapsed={collapsed} />
           </div>
           </AgendaSidebarProvider>
         </EjerciciosNavProvider>

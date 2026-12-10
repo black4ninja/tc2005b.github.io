@@ -80,6 +80,13 @@
   background: var(--bg-card);
 }
 
+/* En celular el menú lateral se superpone: la franja va de lado a lado. */
+@media (max-width: 768px) {
+  .franja {
+    left: 0 !important;
+  }
+}
+
 @media (max-width: 640px) {
   .franja {
     padding: 10px 16px;
