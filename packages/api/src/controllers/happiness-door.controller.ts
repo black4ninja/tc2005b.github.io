@@ -7,6 +7,7 @@ import { moduloActivoEnGrupo } from '../services/grupo-colecciones.service.js';
 import { getVinculoConGrupoActivo } from '../services/grupo-alumno.service.js';
 import { claveDia } from '../services/agenda-entrevistas.service.js';
 import { relojEnZona, type HorarioClase } from '../services/agenda-staff.js';
+import { visibleEnTablero } from '../services/estudiante-prueba.js';
 import {
   esDiaValido, validarEntrada, sesionesEvaluables, sesionSugerida, type SesionHappiness,
 } from '../services/happiness-door.js';
@@ -269,9 +270,11 @@ export async function tableroDelDia(req: Request, res: Response): Promise<void> 
     const [entradas, distintos, s] = await Promise.all([q.find(MK), qDias.distinct('dia' as any), sesionesDelGrupo(ctx.grupo)]);
     const dias = (distintos as unknown[]).filter((d): d is string => typeof d === 'string' && d !== '').sort();
     const sesion = s.sesiones.find((x) => x.dia === dia) ?? null;
-    // El tablero se proyecta en clase: lo del estudiante de prueba no sale.
-    const reales = entradas.filter((e) => e.getAutor()?.get('esPrueba') !== true);
-    res.json({ status: 'ok', hoy, dia, dias, sesion, entradas: reales.map((e) => e.toSafeJSON()) });
+    // El tablero se proyecta en clase: del estudiante de prueba solo salen las
+    // entradas del profesor que lo creó, marcadas, para que compruebe lo que
+    // escribió. Las de otros profesores, no.
+    const visibles = entradas.filter((e) => visibleEnTablero(e.getAutor(), ctx.user.id!));
+    res.json({ status: 'ok', hoy, dia, dias, sesion, entradas: visibles.map((e) => e.toSafeJSON()) });
   } catch {
     res.status(500).json({ status: 'error', message: 'Error al cargar el tablero' });
   }

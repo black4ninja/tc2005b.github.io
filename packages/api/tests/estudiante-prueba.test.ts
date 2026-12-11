@@ -12,6 +12,7 @@ import {
   SESION_PRUEBA_HORAS,
   idsPruebaEnLista,
   refrescoDeSesion,
+  visibleEnTablero,
 } from '../src/services/estudiante-prueba.js';
 
 describe('datosEstudiantePrueba', () => {
@@ -99,5 +100,27 @@ describe('refrescoDeSesion', () => {
   });
   it('la de prueba NUNCA se desliza: se vuelve a verificar al profesor', () => {
     expect(refrescoDeSesion({ esPrueba: true, ahora: MIN5 + 1, ultima: 0, cadaMs: MIN5 })).toBe('verificar');
+  });
+});
+
+describe('visibleEnTablero', () => {
+  const prof = { id: 'Prof1' };
+  const pruebaDe = (dueno: string) => ({ get: (c: string) => (c === 'esPrueba' ? true : c === 'pruebaDe' ? { id: dueno } : undefined) });
+  const real = { get: () => undefined };
+
+  it('las entradas de alumnos reales se ven siempre', () => {
+    expect(visibleEnTablero(real, prof.id)).toBe(true);
+  });
+
+  it('el profesor ve las de SU estudiante de prueba', () => {
+    expect(visibleEnTablero(pruebaDe('Prof1'), prof.id)).toBe(true);
+  });
+
+  it('las del estudiante de prueba de otro profesor no salen', () => {
+    expect(visibleEnTablero(pruebaDe('Prof2'), prof.id)).toBe(false);
+  });
+
+  it('sin autor (borrado) no se esconde', () => {
+    expect(visibleEnTablero(undefined, prof.id)).toBe(true);
   });
 });

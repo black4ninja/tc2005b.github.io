@@ -72,7 +72,9 @@ export class HappinessEntrada extends BaseModel {
       dia: this.getDia(),
       estado: this.getEstado(),
       texto: this.getTexto(),
-      autor: autor ? { id: autor.id, name: autor.get('name') ?? null, rol: this.getRolAutor() } : null,
+      autor: autor
+        ? { id: autor.id, name: autor.get('name') ?? null, rol: this.getRolAutor(), esPrueba: autor.get('esPrueba') === true }
+        : null,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     };

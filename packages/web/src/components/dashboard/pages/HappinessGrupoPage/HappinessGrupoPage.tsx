@@ -190,6 +190,7 @@ function Tablero({ base }: { base: string }) {
                           {e.autor && e.autor.rol !== 'alumno' && (
                             <span className={styles.rol}>{nombreRol(e.autor.rol)}</span>
                           )}
+                          {e.autor?.esPrueba && <span className={styles.prueba}>Prueba</span>}
                         </span>
                       </button>
                     </li>
@@ -215,6 +216,7 @@ function Tablero({ base }: { base: string }) {
                 );
               })()}
               {abierta.autor && <span className={styles.rol}>{nombreRol(abierta.autor.rol)}</span>}
+              {abierta.autor?.esPrueba && <span className={styles.prueba}>Prueba · solo tú la ves</span>}
               <span className={styles.detalleFecha}>
                 {fechaLargaDia(abierta.dia)} · {horaCurso(abierta.createdAt)}
                 {abierta.updatedAt !== abierta.createdAt && ' · editada'}

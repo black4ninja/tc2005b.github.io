@@ -237,6 +237,16 @@
   font-weight: 600;
 }
 
+/* La entrada del estudiante de prueba del profesor: que no se confunda con la de un alumno. */
+.prueba {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
 /* ── Modal de detalle ───────────────────────────────────────────────── */
 
 .detalle {

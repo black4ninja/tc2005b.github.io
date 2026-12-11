@@ -11,6 +11,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 - Las pruebas de IDOR ya no escriben en la base de producción ni llevan la master key escrita: levantan el API completo contra un Mongo en memoria (`tests/helpers/api-en-memoria.ts`), con llaves inventadas y los datos sembrados al vuelo, incluidas las 5 políticas de acceso. Ya no hace falta un `yarn dev` en el puerto 3006 para que `yarn test` pase.
 
 ### Added
+- Happiness Door: en el tablero, cada profesor ve las entradas de SU estudiante de prueba, con la etiqueta «Prueba», para comprobar lo que escribió. Las del estudiante de prueba de otro profesor siguen ocultas y la exportación a Excel no lleva ninguna.
 - Calculadora: «Copiar de otra materia» en la configuración del plan. Empareja competencias y actividades por nombre y avisa de las que no encuentra.
 - Calculadora: un deslizador «¿Y si sacas…?» por rubro. «Poner todas en…» en el detalle por competencia.
 

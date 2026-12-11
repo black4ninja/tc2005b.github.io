@@ -93,3 +93,17 @@ export function refrescoDeSesion(p: {
   if (p.ahora - p.ultima < p.cadaMs) return 'nada';
   return p.esPrueba ? 'verificar' : 'deslizar';
 }
+
+/**
+ * Si una entrada (de Happiness Door, p. ej.) sale en el tablero de quien mira.
+ * Las de alumnos reales, siempre; las de un estudiante de prueba, solo para el
+ * profesor que lo creó: así comprueba lo que escribió sin que las vean los
+ * demás profesores del grupo.
+ */
+export function visibleEnTablero(
+  autor: { get(campo: string): unknown } | undefined,
+  quienMiraId: string,
+): boolean {
+  if (autor?.get('esPrueba') !== true) return true;
+  return (autor.get('pruebaDe') as { id?: string } | undefined)?.id === quienMiraId;
+}
