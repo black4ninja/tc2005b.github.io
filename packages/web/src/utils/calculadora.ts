@@ -162,16 +162,3 @@ function fraccionPendiente(r: RubroResuelto, reales: Readonly<Record<string, num
 export function pesoPendiente(rubros: readonly RubroResuelto[], reales: Readonly<Record<string, number>>): number {
   return redondear(rubros.reduce((s, r) => s + r.peso * fraccionPendiente(r, reales), 0));
 }
-
-export type Necesario =
-  | { tipo: 'logrado' }
-  | { tipo: 'necesitas'; pct: number }
-  | { tipo: 'imposible'; maximo: number };
-
-/** Qué promedio hace falta en lo pendiente para llegar a `meta`, si lo real va en `final`. */
-export function necesarioParaMeta(final: number, pendiente: number, meta: number): Necesario {
-  if (final >= meta) return { tipo: 'logrado' };
-  const pct = pendiente > 0 ? ((meta - final) / pendiente) * 100 : Infinity;
-  if (pct > 100) return { tipo: 'imposible', maximo: redondear(final + pendiente) };
-  return { tipo: 'necesitas', pct: Math.ceil(pct) };
-}

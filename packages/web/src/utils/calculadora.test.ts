@@ -7,7 +7,6 @@ import {
   aplicarEscenario,
   escenarioVacio,
   pesoPendiente,
-  necesarioParaMeta,
   type RubroResuelto,
 } from './calculadora';
 
@@ -135,20 +134,5 @@ describe('pesoPendiente', () => {
     ];
     // r1: 10 de 50 puntos sin evaluar (la sanción sí cuenta como evaluada) → 10 %; r3 sin capturar → 20
     expect(pesoPendiente(rubros, { r2: 90 })).toBe(30);
-  });
-});
-
-describe('necesarioParaMeta', () => {
-  it('dice el promedio que hace falta en lo pendiente', () => {
-    expect(necesarioParaMeta(50, 40, 70)).toEqual({ tipo: 'necesitas', pct: 50 });
-  });
-  it('ya logrado', () => {
-    expect(necesarioParaMeta(75, 20, 70)).toEqual({ tipo: 'logrado' });
-  });
-  it('imposible: ni con 100 en todo lo pendiente', () => {
-    expect(necesarioParaMeta(20, 30, 70)).toEqual({ tipo: 'imposible', maximo: 50 });
-  });
-  it('sin pendiente y sin llegar', () => {
-    expect(necesarioParaMeta(60, 0, 70)).toEqual({ tipo: 'imposible', maximo: 60 });
   });
 });

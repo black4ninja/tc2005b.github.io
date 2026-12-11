@@ -3,7 +3,7 @@ import { useLocation, useParams } from 'react-router';
 import { useAuth } from '../../../../context/AuthContext';
 import Icon from '../../atoms/Icon/Icon';
 import {
-  aplicarEscenario, calcularPlan, escenarioVacio, necesarioParaMeta, pesoPendiente,
+  aplicarEscenario, calcularPlan, escenarioVacio, pesoPendiente,
   type Escenario, type ItemActividad, type ItemCompetencia, type RubroResuelto,
 } from '../../../../utils/calculadora';
 import { NIVELES, PENALIZACION_LABEL, etiquetaNivel } from '../../../../utils/nivelesCompetencia';
@@ -17,19 +17,16 @@ interface Materia {
 /** Lo que el alumno escribe: se queda en SU navegador. */
 interface Captura {
   escenario: Escenario;
-  /** La calificación a la que quiere llegar. */
-  meta: number;
 }
 
-const META_INICIAL = 70;
-const capturaVacia = (): Captura => ({ escenario: escenarioVacio(), meta: META_INICIAL });
+const capturaVacia = (): Captura => ({ escenario: escenarioVacio() });
 
 function leerCaptura(clave: string | null): Captura {
   if (!clave) return capturaVacia();
   try {
     const guardada = JSON.parse(localStorage.getItem(clave) ?? 'null');
     if (!guardada?.escenario) return capturaVacia();
-    return { escenario: { ...escenarioVacio(), ...guardada.escenario }, meta: guardada.meta ?? META_INICIAL };
+    return { escenario: { ...escenarioVacio(), ...guardada.escenario } };
   } catch {
     return capturaVacia();
   }
@@ -223,19 +220,9 @@ function Tarjeta({ tono, titulo, children }: { tono: string; titulo: React.React
   );
 }
 
-const METAS = [60, 70, 80, 90, 100];
-
-function TextoMeta({ real, pendiente, meta }: { real: number; pendiente: number; meta: number }) {
-  const n = necesarioParaMeta(real, pendiente, meta);
-  if (n.tipo === 'logrado') return <><span className={styles.grande}>¡Listo!</span><span className={styles.tarjetaNota}>Con lo real ya llegas a {meta}.</span></>;
-  if (n.tipo === 'imposible') return <><span className={styles.grande}>No alcanza</span><span className={styles.tarjetaNota}>Lo máximo posible hoy es {num(n.maximo)}.</span></>;
-  return <><span className={styles.grande}>{n.pct} %</span><span className={styles.tarjetaNota}>de promedio en lo pendiente ({num(pendiente)} pts)</span></>;
-}
-
 function Tarjetas({ real, esc, pendiente, captura, cambiar }: {
   real: number; esc: number; pendiente: number; captura: Captura; cambiar: Cambiar;
 }) {
-  const idMeta = useId();
   const hayEscenario = Object.values(captura.escenario).some((m) => Object.keys(m).length > 0);
   return (
     <aside className={styles.tarjetas} aria-label="Resultados">
@@ -253,14 +240,6 @@ function Tarjetas({ real, esc, pendiente, captura, cambiar }: {
             <Icon name="restart_alt" size="sm" /> <span className={styles.resetTexto}>Volver a lo real</span>
           </button>
         ) : <span className={styles.tarjetaNota}>Mueve los deslizadores para probar</span>}
-      </Tarjeta>
-      <Tarjeta tono="tonoMeta" titulo={<>
-        <label htmlFor={idMeta}>Para llegar a</label>{' '}
-        <select id={idMeta} className={styles.meta} value={captura.meta} onChange={(e) => cambiar((c) => ({ ...c, meta: Number(e.target.value) }))}>
-          {METAS.map((m) => <option key={m} value={m}>{m}</option>)}
-        </select>
-      </>}>
-        <TextoMeta real={real} pendiente={pendiente} meta={captura.meta} />
       </Tarjeta>
     </aside>
   );

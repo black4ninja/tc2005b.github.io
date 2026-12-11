@@ -130,7 +130,6 @@
 }
 .tonoReal { --tono: #4f7cff; }
 .tonoEscenario { --tono: #a855f7; }
-.tonoMeta { --tono: #14b8a6; }
 
 .tarjetaTitulo {
   display: flex;
@@ -146,18 +145,6 @@
 .grande { font-size: 44px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--text-primary); }
 .dif { font-size: 15px; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
 .tarjetaNota { font-size: 13px; color: var(--text-secondary); }
-
-.meta {
-  min-height: 32px;
-  padding: 2px 6px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg-input, var(--bg-page));
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-}
-.meta:focus-visible { outline: 2px solid var(--dash-primary); outline-offset: 1px; }
 
 .reset {
   align-self: flex-start;
@@ -277,7 +264,7 @@
     top: var(--dashboard-header-height, 64px);
     z-index: 5;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 0 calc(-1 * var(--pagina-padding, 16px));
     padding: 8px var(--pagina-padding, 16px);

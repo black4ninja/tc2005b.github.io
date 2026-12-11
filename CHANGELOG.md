@@ -9,11 +9,14 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 
 ### Added
 - Calculadora: «Copiar de otra materia» en la configuración del plan. Empareja competencias y actividades por nombre y avisa de las que no encuentra.
-- Calculadora: tarjeta «Para llegar a [meta]» con el promedio que hace falta en lo pendiente, y un deslizador «¿Y si sacas…?» por rubro. «Poner todas en…» en el detalle por competencia.
+- Calculadora: un deslizador «¿Y si sacas…?» por rubro. «Poner todas en…» en el detalle por competencia.
 
 ### Changed
-- Calculadora: vista simplificada sin tablas. Tres tarjetas grandes (Real hoy, Mi escenario, Para llegar a) en una columna fija, una barra de colores del plan y una línea por rubro con un deslizador de 1 en 1; el detalle por elemento queda plegado. Lo real es solo lo de la plataforma: los rubros adicionales se estiman con el deslizador. Aviso visible de que es un estimado y puede diferir de la calificación oficial. Ya no se encima con lo que se desplaza.
+- Calculadora: vista simplificada sin tablas. Dos tarjetas grandes (Real hoy y Mi escenario) en una columna fija, una barra de colores del plan y una línea por rubro con un deslizador de 1 en 1; el detalle por elemento queda plegado. Lo real es solo lo de la plataforma: los rubros adicionales se estiman con el deslizador. Aviso visible de que es un estimado y puede diferir de la calificación oficial. Ya no se encima con lo que se desplaza.
 - Calculadora: la barra de suma de la configuración se fija pegada al encabezado.
+
+### Fixed
+- Calculadora: el alumno no la veía en el menú. El servidor calculaba que el grupo la tenía, pero la dejaba fuera de la respuesta del menú; ahora las secciones del menú salen de una sola función con pruebas.
 
 ### Added
 - **Calculadora de calificación** (módulo de materia, encendido por default
