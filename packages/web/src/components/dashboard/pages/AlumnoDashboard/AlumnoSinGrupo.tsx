@@ -5,6 +5,7 @@ import { rutaEjerciciosAlumno } from '../../../../config/rutasEjercicios';
 import { rutaDiagramasAlumno } from '../../../../config/rutasDiagramas';
 import { rutaScrumPersonal } from '../../../../utils/scrum';
 import styles from './AlumnoDashboard.module.css';
+import { errorDeNuevaContrasena } from '../../../../utils/contrasena';
 
 const API_BASE = '/api';
 
@@ -61,12 +62,9 @@ export default function AlumnoSinGrupo() {
   async function cambiarPassword() {
     setError('');
     setGuardada(false);
-    if (newPassword.length < 8) {
-      setError('La contraseña debe tener al menos 8 caracteres');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setError('Las contraseñas no coinciden');
+    const error = errorDeNuevaContrasena(newPassword, confirmPassword);
+    if (error) {
+      setError(error);
       return;
     }
     setGuardando(true);

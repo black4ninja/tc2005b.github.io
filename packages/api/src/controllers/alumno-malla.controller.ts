@@ -24,6 +24,7 @@ import { BaseModel } from '../models/BaseModel.js';
 import { registrarLog } from '../models/AuditLog.js';
 import { sanitizarUrlHref } from '../utils/url.js';
 import { ordenarWikisPorGrupo } from '../utils/orden-wikis.js';
+import { errorDeNuevaContrasena } from '../utils/contrasena.js';
 
 /** Tope de evidencias de la malla por competencia: sin él, pegar enlaces no tiene fondo. */
 const MAX_EVIDENCIAS_MALLA = 30;
@@ -654,16 +655,9 @@ export async function changeMyPasswordSinGrupo(req: Request, res: Response): Pro
   try {
     const { newPassword, confirmPassword } = req.body ?? {};
 
-    if (!newPassword || typeof newPassword !== 'string') {
-      res.status(400).json({ status: 'error', message: 'La contraseña es requerida' });
-      return;
-    }
-    if (newPassword.length < 8) {
-      res.status(400).json({ status: 'error', message: 'La contraseña debe tener al menos 8 caracteres' });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      res.status(400).json({ status: 'error', message: 'Las contraseñas no coinciden' });
+    const error = errorDeNuevaContrasena(newPassword, confirmPassword ?? '');
+    if (error) {
+      res.status(400).json({ status: 'error', message: error });
       return;
     }
 

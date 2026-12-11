@@ -3,6 +3,7 @@ import Parse from 'parse/node';
 import bcrypt from 'bcryptjs';
 import { BaseModel } from '../models/BaseModel.js';
 import { AppUser } from '../models/AppUser.js';
+import { errorDeNuevaContrasena } from '../utils/contrasena.js';
 
 /** Roles de personal gestionables desde esta vista (no incluye alumnos). */
 const ROLES_STAFF = ['admin', 'profesor'] as const;
@@ -67,8 +68,9 @@ export async function createAdmin(req: Request, res: Response): Promise<void> {
     res.status(400).json({ status: 'error', message: 'El rol debe ser admin o profesor' });
     return;
   }
-  if (typeof password !== 'string' || password.length < 8) {
-    res.status(400).json({ status: 'error', message: 'La contraseña debe tener al menos 8 caracteres' });
+  const errorContrasena = errorDeNuevaContrasena(password);
+  if (errorContrasena) {
+    res.status(400).json({ status: 'error', message: errorContrasena });
     return;
   }
 
@@ -238,16 +240,9 @@ export async function changeAdminPassword(req: Request, res: Response): Promise<
   try {
     const { newPassword, confirmPassword } = req.body;
 
-    if (!newPassword || typeof newPassword !== 'string') {
-      res.status(400).json({ status: 'error', message: 'La contraseña es requerida' });
-      return;
-    }
-    if (newPassword.length < 8) {
-      res.status(400).json({ status: 'error', message: 'La contraseña debe tener al menos 8 caracteres' });
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      res.status(400).json({ status: 'error', message: 'Las contraseñas no coinciden' });
+    const error = errorDeNuevaContrasena(newPassword, confirmPassword ?? '');
+    if (error) {
+      res.status(400).json({ status: 'error', message: error });
       return;
     }
 

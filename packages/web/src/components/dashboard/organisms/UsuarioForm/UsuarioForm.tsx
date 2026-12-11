@@ -2,6 +2,7 @@ import { useState } from 'react';
 import TextInput from '../../atoms/TextInput/TextInput';
 import DashButton from '../../atoms/DashButton/DashButton';
 import styles from './UsuarioForm.module.css';
+import { errorDeNuevaContrasena } from '../../../../utils/contrasena';
 
 export type RolStaff = 'admin' | 'profesor';
 
@@ -43,8 +44,9 @@ export default function UsuarioForm({ usuario, onSave, onCancel, loading }: Usua
   function handleSubmit() {
     if (!name.trim()) { setError('El nombre es requerido'); return; }
     if (!editando && !email.trim()) { setError('El correo es requerido'); return; }
-    if (!editando && password.length < 8) {
-      setError('La contraseña inicial debe tener al menos 8 caracteres');
+    const errorContrasena = editando ? null : errorDeNuevaContrasena(password);
+    if (errorContrasena) {
+      setError(errorContrasena);
       return;
     }
     setError('');
