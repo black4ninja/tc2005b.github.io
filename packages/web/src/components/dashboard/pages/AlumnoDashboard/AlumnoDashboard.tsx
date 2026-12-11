@@ -14,6 +14,7 @@ import { useAuth } from '../../../../context/AuthContext';
 import { useGrupoActivo } from '../../../../context/GrupoActivoContext';
 import AlumnoSinGrupo from './AlumnoSinGrupo';
 import styles from './AlumnoDashboard.module.css';
+import { CONTRASENAS_NO_COINCIDEN, errorDeNuevaContrasena } from '../../../../utils/contrasena';
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -295,11 +296,8 @@ function AlumnoDashboardDeGrupo() {
     let hasPassword = false;
     if (newPassword || confirmPassword) {
       hasPassword = true;
-      if (newPassword.length < 8) {
-        errors.newPassword = 'La contraseña debe tener al menos 8 caracteres';
-      } else if (newPassword !== confirmPassword) {
-        errors.confirmPassword = 'Las contraseñas no coinciden';
-      }
+      const error = errorDeNuevaContrasena(newPassword, confirmPassword);
+      if (error) errors[error === CONTRASENAS_NO_COINCIDEN ? 'confirmPassword' : 'newPassword'] = error;
     }
 
     // Se exige solo a quien nunca ha elegido la suya (la que tiene se la dio el

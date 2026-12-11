@@ -19,6 +19,8 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 - Calculadora: la barra de suma de la configuración se fija pegada al encabezado.
 
 ### Fixed
+- Inicio de sesión: una contraseña con un espacio o un salto de línea pegado al principio o al final (típico al copiar la matrícula de un correo o de Canvas) ya no da «Credenciales inválidas». Se prueba primero tal cual, así que una contraseña que de verdad lleva espacios sigue funcionando.
+- Contraseñas nuevas: ya no se aceptan con espacios (al cambiarla el alumno o el staff, o al dar de alta a alguien del staff). Con el recorte del inicio de sesión no se distinguirían de la misma sin espacios. La regla vive en un solo sitio por paquete (`utils/contrasena.ts`) en vez de copiada en cada pantalla y endpoint.
 - Calculadora: el alumno no la veía en el menú. El servidor calculaba que el grupo la tenía, pero la dejaba fuera de la respuesta del menú; ahora las secciones del menú salen de una sola función con pruebas.
 - Vista de estudiante de prueba: la franja inferior ya no es translúcida; lo que pasa por debajo no se encima con su texto.
 

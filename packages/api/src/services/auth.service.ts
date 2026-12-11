@@ -30,6 +30,19 @@ function normalizeEmail(input: string): string {
  */
 const REFRESCO_SESION_MS = 5 * 60 * 1000;
 
+/**
+ * Primero la contraseña tal cual; si no coincide, sin los espacios de los
+ * extremos. Quien copia su matrícula de un correo o de Canvas suele arrastrar
+ * un espacio o un salto de línea, y eso daba «Credenciales inválidas». Se
+ * prueba en ese orden, y no recortando siempre, para que quien sí eligió una
+ * contraseña con espacios en los extremos siga entrando.
+ */
+async function contrasenaCoincide(password: string, hash: string): Promise<boolean> {
+  if (await bcrypt.compare(password, hash)) return true;
+  const recortada = password.trim();
+  return recortada !== password && recortada.length > 0 && bcrypt.compare(recortada, hash);
+}
+
 class AuthService {
   async requestMagicLink(email: string): Promise<{ success: boolean; message: string }> {
     const genericResponse = {
@@ -182,8 +195,7 @@ class AuthService {
       throw new Error('Credenciales inválidas');
     }
 
-    const valid = await bcrypt.compare(password, hash);
-    if (!valid) {
+    if (!(await contrasenaCoincide(password, hash))) {
       throw new Error('Credenciales inválidas');
     }
 

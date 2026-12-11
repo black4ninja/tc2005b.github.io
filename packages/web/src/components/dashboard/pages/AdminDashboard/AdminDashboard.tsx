@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../../../../context/AuthContext';
 import DashButton from '../../atoms/DashButton/DashButton';
 import styles from './AdminDashboard.module.css';
+import { errorDeNuevaContrasena } from '../../../../utils/contrasena';
 
 const API_BASE = '/api';
 
@@ -17,11 +18,9 @@ export default function AdminDashboard() {
   function validate(): boolean {
     const errors: Record<string, string> = {};
 
-    if (!newPassword) {
-      errors.newPassword = 'La contraseña es requerida';
-    } else if (newPassword.length < 8) {
-      errors.newPassword = 'Mínimo 8 caracteres';
-    }
+    // Sin la confirmación: ese campo tiene su propio mensaje abajo.
+    const error = errorDeNuevaContrasena(newPassword);
+    if (error) errors.newPassword = error;
 
     if (!confirmPassword) {
       errors.confirmPassword = 'Confirma la contraseña';
