@@ -17,6 +17,7 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Calculadora: el alumno no la veía en el menú. El servidor calculaba que el grupo la tenía, pero la dejaba fuera de la respuesta del menú; ahora las secciones del menú salen de una sola función con pruebas.
+- Vista de estudiante de prueba: la franja inferior ya no es translúcida; lo que pasa por debajo no se encima con su texto.
 
 ### Added
 - **Calculadora de calificación** (módulo de materia, encendido por default

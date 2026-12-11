@@ -13,7 +13,9 @@
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: 10px 20px;
-  background: var(--estado-aviso-bg);
+  /* El tono de aviso es translúcido: va sobre el fondo de la página para que
+     no se transparente lo que pasa por debajo. */
+  background: linear-gradient(var(--estado-aviso-bg), var(--estado-aviso-bg)), var(--bg-page);
   border-top: 2px solid var(--estado-aviso-border);
   color: var(--estado-aviso-color);
   box-shadow: var(--shadow-lg);
