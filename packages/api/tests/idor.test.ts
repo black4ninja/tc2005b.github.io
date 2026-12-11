@@ -1,9 +1,9 @@
 /**
  * IDOR (Insecure Direct Object Reference) Security Tests
  *
- * Prerequisites:
- *   - API server running on localhost:3006 in development mode
- *   - Database seeded with at least one grupo, competencias, and policies
+ * Corren contra el API completo levantado en memoria (ver
+ * `helpers/api-en-memoria.ts`): Mongo vacío y llaves inventadas en cada
+ * corrida. Los datos se siembran aquí mismo y desaparecen con la base.
  *
  * These tests verify that:
  *   1. An alumno cannot modify another alumno's malla actividad
@@ -12,26 +12,12 @@
  *   4. An alumno cannot access admin endpoints
  */
 
-import Parse from 'parse/node';
+import Parse from 'parse/node.js';
 import bcrypt from 'bcryptjs';
+import { arrancarApiEnMemoria, TIEMPO_ARRANQUE, type ApiEnMemoria } from './helpers/api-en-memoria';
 
-const API_BASE = 'http://localhost:3006/api';
-
-// Parse SDK config — must match the running API server
-const PARSE_APP_ID = '311a4db6e0de89ee6db248791a6535d9';
-const PARSE_SERVER_URL = 'http://localhost:3006/parse';
-const PARSE_MASTER_KEY = 'a8cec955a1b0732085fdbb6869448b2c47e55ffbdc90d39653eba6db7d489fad';
-
-/**
- * Estas pruebas son de INTEGRACIÓN: cada `it` hace una petición HTTP real al API
- * y cada petición acaba en un Mongo remoto. Rondan los 3-4 s, así que el límite
- * de 5 s por defecto de vitest no da margen y el más lento fallaba por tiempo
- * agotado —no por la aserción—, que es un rojo que no dice nada.
- *
- * Se sube solo en este fichero. Subirlo en la configuración global taparía la
- * lentitud de los tests unitarios, que sí deben ser instantáneos.
- */
-const TIMEOUT_RED = 20_000;
+let api: ApiEnMemoria;
+let API_BASE: string;
 
 // Test state
 let grupoId: string;
@@ -61,62 +47,32 @@ async function createParseObject(className: string, attrs: Record<string, any>):
 }
 
 beforeAll(async () => {
-  // Initialize Parse SDK
-  Parse.initialize(PARSE_APP_ID);
-  (Parse as any).serverURL = PARSE_SERVER_URL;
-  (Parse as any).masterKey = PARSE_MASTER_KEY;
+  api = await arrancarApiEnMemoria();
+  API_BASE = `${api.url}/api`;
 
-  // 1. Colección del grupo de prueba.
-  //
-  // El grupo la NECESITA aunque estos tests no vayan de contenidos: los
-  // endpoints del alumno solo sirven un módulo ("actividades", "competencias")
-  // si alguna colección del grupo lo tiene encendido, y sin colección responden
-  // 404 antes de llegar a la comprobación de propiedad. Sin esto, los tests de
-  // IDOR pasaban por 404 y no verificaban nada de lo que dicen verificar.
-  //
-  // Se deja SIN publicar a propósito: el gate solo mira que exista, y una
-  // colección publicada se colaría en el listado de Contenidos mientras el test
-  // corre. Se destruye en el `afterAll`, como el resto.
-  const coleccionQuery = new Parse.Query('Coleccion');
-  coleccionQuery.equalTo('slug', '__test_idor__');
-  const coleccionExistente = await coleccionQuery.first({ useMasterKey: true });
-  const coleccionId =
-    coleccionExistente?.id ??
-    (await createParseObject('Coleccion', {
-      nombre: 'Test IDOR',
-      slug: '__test_idor__',
-      clave: '__TEST_IDOR__',
-      publicada: false,
-      active: true,
-      exists: true,
-    }));
+  // El grupo NECESITA una colección: los endpoints del alumno solo sirven un
+  // módulo ("actividades", "competencias") si alguna colección del grupo lo
+  // tiene encendido, y sin ella responden 404 antes de llegar a la comprobación
+  // de propiedad. Sin esto, los tests pasaban por 404 sin verificar nada.
+  const coleccionId = await createParseObject('Coleccion', {
+    nombre: 'Test IDOR',
+    slug: '__test_idor__',
+    clave: '__TEST_IDOR__',
+    publicada: false,
+    active: true,
+    exists: true,
+  });
   const coleccionPointer = Parse.Object.extend('Coleccion').createWithoutData(coleccionId);
 
-  // 2. Find or create a test grupo
-  const grupoQuery = new Parse.Query('Grupo');
-  grupoQuery.equalTo('name', '__test_idor__');
-  let grupo = await grupoQuery.first({ useMasterKey: true });
-
-  if (!grupo) {
-    grupoId = await createParseObject('Grupo', {
-      name: '__test_idor__',
-      curso: 'TEST',
-      nombreCurso: 'Test IDOR',
-      salon: 'TEST',
-      colecciones: [coleccionPointer],
-      active: true,
-      exists: true,
-    });
-  } else {
-    grupoId = grupo.id;
-    // Un grupo reaprovechado de una corrida que no llegó a limpiar puede venir
-    // sin colección, o bloqueado (`active: false`), y entonces el alumno no
-    // entra: se normaliza en vez de dar por bueno lo que haya en la BD.
-    grupo.set('colecciones', [coleccionPointer]);
-    grupo.set('active', true);
-    grupo.set('exists', true);
-    await grupo.save(null, { useMasterKey: true });
-  }
+  grupoId = await createParseObject('Grupo', {
+    name: '__test_idor__',
+    curso: 'TEST',
+    nombreCurso: 'Test IDOR',
+    salon: 'TEST',
+    colecciones: [coleccionPointer],
+    active: true,
+    exists: true,
+  });
 
   const grupoPointer = Parse.Object.extend('Grupo').createWithoutData(grupoId);
   const passwordHash = await bcrypt.hash('test12345', 10);
@@ -235,58 +191,12 @@ beforeAll(async () => {
     exists: true,
   });
 
-  console.log('Test data created:', {
-    grupoId,
-    alumnoA_Id,
-    alumnoB_Id,
-    actividadAlumnoA_Id,
-    actividadAlumnoB_Id,
-    compAlumnoA_Id,
-    compAlumnoB_Id,
-  });
-}, TIMEOUT_RED * 3);
+}, TIEMPO_ARRANQUE);
 
+// La base entera se tira: no hay nada que limpiar uno por uno.
 afterAll(async () => {
-  // Cleanup: delete all test objects
-  const classesToClean = [
-    'CompetenciaAlumno',
-    'ActividadEvaluacionAlumno',
-    'ActividadEvaluacionGrupo',
-    'GrupoAlumno',
-    'Competencia',
-    'AppUser',
-    'Grupo',
-    // Después del Grupo: mientras exista, la apunta con un pointer.
-    'Coleccion',
-  ];
-
-  for (const className of classesToClean) {
-    const query = new Parse.Query(className);
-
-    if (className === 'Grupo') {
-      query.equalTo('name', '__test_idor__');
-    } else if (className === 'Coleccion') {
-      query.equalTo('slug', '__test_idor__');
-    } else if (className === 'AppUser') {
-      query.startsWith('email', '__test_');
-    } else if (className === 'Competencia') {
-      query.equalTo('competencia', '__test_comp__');
-    } else if (className === 'ActividadEvaluacionGrupo') {
-      query.equalTo('nombre', '__test_actividad__');
-    } else {
-      // For join tables, find by grupo pointer
-      const grupoPointer = Parse.Object.extend('Grupo').createWithoutData(grupoId);
-      query.equalTo('grupo', grupoPointer);
-    }
-
-    const objects = await query.find({ useMasterKey: true });
-    if (objects.length > 0) {
-      await Parse.Object.destroyAll(objects, { useMasterKey: true });
-    }
-  }
-
-  console.log('Test data cleaned up');
-}, TIMEOUT_RED * 3);
+  await api?.detener();
+});
 
 // ─── IDOR Tests: Malla (ActividadEvaluacionAlumno) ──────────────
 
@@ -304,7 +214,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/malla/:actividadId', () => {
     expect(res.status).toBe(403);
     const data = await res.json();
     expect(data.status).toBe('error');
-  }, TIMEOUT_RED);
+  });
 
   it('should ALLOW alumno A to modify their own actividad (200)', async () => {
     const res = await fetch(
@@ -319,7 +229,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/malla/:actividadId', () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.status).toBe('ok');
-  }, TIMEOUT_RED);
+  });
 
   it('should DENY alumno B from modifying alumno A actividad (403)', async () => {
     const res = await fetch(
@@ -332,7 +242,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/malla/:actividadId', () => {
     );
 
     expect(res.status).toBe(403);
-  }, TIMEOUT_RED);
+  });
 });
 
 // ─── IDOR Tests: Competencias (CompetenciaAlumno) ───────────────
@@ -351,7 +261,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/competencias/:compAlumnoId', () => {
     expect(res.status).toBe(403);
     const data = await res.json();
     expect(data.status).toBe('error');
-  }, TIMEOUT_RED);
+  });
 
   it('should ALLOW alumno A to modify their own competencia evidencias (200)', async () => {
     const res = await fetch(
@@ -366,7 +276,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/competencias/:compAlumnoId', () => {
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(data.status).toBe('ok');
-  }, TIMEOUT_RED);
+  });
 
   it('should DENY alumno B from modifying alumno A competencia evidencias (403)', async () => {
     const res = await fetch(
@@ -379,7 +289,7 @@ describe('IDOR: PUT /alumno/grupos/:grupoId/competencias/:compAlumnoId', () => {
     );
 
     expect(res.status).toBe(403);
-  }, TIMEOUT_RED);
+  });
 });
 
 // ─── Role Isolation: Alumno cannot access Admin endpoints ───────

@@ -7,6 +7,9 @@ y este proyecto sigue [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- Las pruebas de IDOR ya no escriben en la base de producción ni llevan la master key escrita: levantan el API completo contra un Mongo en memoria (`tests/helpers/api-en-memoria.ts`), con llaves inventadas y los datos sembrados al vuelo, incluidas las 5 políticas de acceso. Ya no hace falta un `yarn dev` en el puerto 3006 para que `yarn test` pase.
+
 ### Added
 - Calculadora: «Copiar de otra materia» en la configuración del plan. Empareja competencias y actividades por nombre y avisa de las que no encuentra.
 - Calculadora: un deslizador «¿Y si sacas…?» por rubro. «Poner todas en…» en el detalle por competencia.
