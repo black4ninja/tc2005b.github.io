@@ -6,7 +6,8 @@ export interface EntradaHappiness {
   dia: string;
   estado: EstadoHappiness;
   texto: string;
-  autor: { id: string; name: string | null; rol: string } | null;
+  /** `esPrueba`: el estudiante de prueba del profesor que mira (solo él lo ve). */
+  autor: { id: string; name: string | null; rol: string; esPrueba?: boolean } | null;
   createdAt: string;
   updatedAt: string;
 }
