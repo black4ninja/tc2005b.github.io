@@ -6,18 +6,9 @@ import DashButton from '../../atoms/DashButton/DashButton';
 import { confirmar } from '../../../../utils/dialogos';
 import styles from './CalculadoraConfigPage.module.css';
 
-type Tipo = 'competencias' | 'actividades' | 'adicional';
-type TipoPlataforma = Exclude<Tipo, 'adicional'>;
+import { adaptarPlan, type RubroOrigen, type RubroPlan as Rubro, type TipoRubro as Tipo } from '../../../../utils/calculadoraPlan';
 
-interface Rubro {
-  id: string;
-  nombre: string;
-  peso: number;
-  tipo: Tipo;
-  descripcion?: string;
-  ids?: string[];
-  escala?: number;
-}
+type TipoPlataforma = Exclude<Tipo, 'adicional'>;
 
 interface Opcion {
   id: string;
@@ -30,7 +21,7 @@ type Opciones = Record<TipoPlataforma, Opcion[]>;
 const TIPOS: { valor: Tipo; label: string; ayuda: string; icono: string }[] = [
   { valor: 'competencias', label: 'Competencias', ayuda: 'De la plataforma: lo que vale hoy cada una.', icono: 'emoji_events' },
   { valor: 'actividades', label: 'Actividades', ayuda: 'De la plataforma: lo ganado sobre lo planeado.', icono: 'assignment' },
-  { valor: 'adicional', label: 'Adicional', ayuda: 'Algo que la plataforma no tiene (p. ej. un examen de Canvas): lo escribe el alumno.', icono: 'edit_note' },
+  { valor: 'adicional', label: 'Adicional', ayuda: 'Algo que la plataforma no tiene (p. ej. un examen de Canvas): el alumno lo estima en su escenario.', icono: 'edit_note' },
 ];
 
 const nuevoId = () => Math.random().toString(36).slice(2, 10);
@@ -124,6 +115,120 @@ function usePlanCalculadora(id: string, token: string) {
 
   const hayCambios = JSON.stringify(rubros) !== original;
   return { coleccion, rubros, setRubros, opciones, cargando, guardando, error, aviso, setAviso, hayCambios, guardar };
+}
+
+interface PlanCopiable {
+  coleccion: { id: string; clave: string; nombre: string };
+  rubros: RubroOrigen[];
+}
+
+/** Los planes de las demás materias; se piden al abrir el panel, no antes. */
+function usePlanesCopiables(id: string, token: string, abierto: boolean) {
+  const [planes, setPlanes] = useState<PlanCopiable[] | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!abierto || planes) return;
+    fetch(`/api/admin/colecciones/${id}/calculadora/copiables`, { headers: { 'x-session-token': token } })
+      .then(async (r) => {
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.message || 'No se pudieron leer los planes');
+        setPlanes(j.planes ?? []);
+      })
+      .catch((e) => setError(e.message));
+  }, [abierto, id, token, planes]);
+  return { planes, error };
+}
+
+const nombreMateria = (c: PlanCopiable['coleccion']) => c.clave || c.nombre;
+
+function avisoDeCopia(p: PlanCopiable, sinPareja: string[]): string {
+  const base = `Plan copiado de ${nombreMateria(p.coleccion)}. Revísalo y guarda.`;
+  if (sinPareja.length === 0) return base;
+  return `${base} No se encontraron en esta materia (revisa esos rubros): ${sinPareja.join(', ')}.`;
+}
+
+/**
+ * «Copiar de otra materia»: trae el plan de otra materia. Los rubros adicionales
+ * pasan igual; las competencias y actividades se buscan aquí por nombre.
+ */
+function CopiarPlan({ id, token, opciones, hayRubros, onCopiar }: {
+  id: string; token: string; opciones: Opciones; hayRubros: boolean;
+  onCopiar: (rubros: Rubro[], aviso: string) => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [elegida, setElegida] = useState('');
+  const { planes, error } = usePlanesCopiables(id, token, abierto);
+
+  async function copiar() {
+    const plan = planes?.find((p) => p.coleccion.id === elegida);
+    if (!plan) return;
+    if (hayRubros && !(await confirmar({
+      titulo: `¿Reemplazar el plan con el de ${nombreMateria(plan.coleccion)}?`,
+      texto: 'Los rubros actuales se reemplazan. No se guarda nada hasta que pulses «Guardar plan».',
+      confirmar: 'Reemplazar',
+    }))) return;
+    const { rubros, sinPareja } = adaptarPlan(plan.rubros, opciones, nuevoId);
+    onCopiar(rubros, avisoDeCopia(plan, sinPareja));
+    setAbierto(false);
+  }
+
+  if (!abierto) {
+    return (
+      <div className={styles.copiar}>
+        <DashButton variant="outline" onClick={() => setAbierto(true)}>
+          <Icon name="content_copy" size="sm" /> Copiar de otra materia
+        </DashButton>
+      </div>
+    );
+  }
+  return (
+    <div className={`${styles.copiar} ${styles.copiarAbierto}`}>
+      <EstadoPlanes planes={planes} error={error} />
+      {!!planes?.length && <ElegirPlan planes={planes} elegida={elegida} onElegir={setElegida} onCopiar={copiar} />}
+      <button type="button" className={styles.enlace} onClick={() => setAbierto(false)}>Cancelar</button>
+    </div>
+  );
+}
+
+function EstadoPlanes({ planes, error }: { planes: PlanCopiable[] | null; error: string }) {
+  if (error) return <p className={styles.error} role="alert">{error}</p>;
+  if (planes === null) return <p className={styles.vacio}>Buscando planes…</p>;
+  if (planes.length === 0) return <p className={styles.vacio}>Ninguna otra materia tiene plan todavía.</p>;
+  return null;
+}
+
+function ElegirPlan({ planes, elegida, onElegir, onCopiar }: {
+  planes: PlanCopiable[]; elegida: string; onElegir: (id: string) => void; onCopiar: () => void;
+}) {
+  const campo = useId();
+  return (
+    <div className={styles.copiarFila}>
+      <label className={styles.campo} htmlFor={campo}>
+        <span>Materia de la que copiar</span>
+        <select id={campo} className={styles.input} value={elegida} onChange={(e) => onElegir(e.target.value)}>
+          <option value="">Elige una materia…</option>
+          {planes.map((p) => (
+            <option key={p.coleccion.id} value={p.coleccion.id}>{nombreMateria(p.coleccion)} · {p.rubros.length} rubros</option>
+          ))}
+        </select>
+      </label>
+      <DashButton onClick={onCopiar} disabled={!elegida}>Copiar</DashButton>
+    </div>
+  );
+}
+
+/** El botón de copiar y, tras copiar, el aviso de lo que no se encontró. */
+function Copia({ id, token, opciones, rubros, onCopiar }: {
+  id: string; token: string; opciones: Opciones; rubros: Rubro[]; onCopiar: (r: Rubro[]) => void;
+}) {
+  const [nota, setNota] = useState('');
+  return (
+    <>
+      <CopiarPlan id={id} token={token} opciones={opciones} hayRubros={rubros.length > 0}
+        onCopiar={(r, texto) => { onCopiar(r); setNota(texto); }} />
+      {nota && <p className={styles.notaCopia} role="status"><Icon name="info" size="sm" /> {nota}</p>}
+    </>
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -346,8 +451,8 @@ function Editor({ plan, problema, pie, onCambiar, onMover, onQuitar, onAgregar }
 /**
  * Plan de la calculadora de calificación de una materia (Contenidos → materia
  * → Calculadora). Vale para todos los grupos que la tienen. Rubros que suman
- * 100 %: de competencias o actividades elegidas, o adicionales que escribe el
- * alumno (lo que la plataforma no tiene, como Canvas).
+ * 100 %: de competencias o actividades elegidas, o adicionales que el alumno
+ * estima (lo que la plataforma no tiene, como Canvas).
  */
 export default function CalculadoraConfigPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -394,13 +499,14 @@ export default function CalculadoraConfigPage() {
         <p className={styles.subtitulo}>
           Arma el plan con el que tus alumnos estiman su calificación final. Vale para todos los grupos de esta
           materia. Incluye lo que no está en la plataforma (Canvas, exámenes…) como rubro <strong>adicional</strong>:
-          el alumno escribe su valor.
+          el alumno lo estima en su escenario.
         </p>
       </header>
 
       {plan.cargando && <p>Cargando…</p>}
       {plan.error && <div className={styles.error} role="alert">{plan.error}</div>}
 
+      {!plan.cargando && <Copia id={id} token={sessionToken ?? ''} opciones={plan.opciones} rubros={rubros} onCopiar={setRubros} />}
       {!plan.cargando && <Editor plan={plan} problema={problema} pie={pie} onCambiar={cambiar} onMover={mover} onQuitar={quitar} onAgregar={agregar} />}
     </div>
   );

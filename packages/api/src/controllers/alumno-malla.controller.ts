@@ -12,6 +12,7 @@ import { validarPerfil } from '../models/campos-perfil.js';
 import { getVinculoConGrupoActivo, olvidarGruposDeAlumno } from '../services/grupo-alumno.service.js';
 import { coleccionesDeGrupo, moduloActivoEnGrupo, coleccionesDeGrupoPorModulo, herramientasDeGrupo } from '../services/grupo-colecciones.service.js';
 import { grupoTieneCalculadora } from '../services/calculadora.service.js';
+import { modulosDelMenu } from '../services/menu-alumno.js';
 import { getColeccionesPermitidas, coleccionesPorPermisoIndividual } from '../services/contenidos.service.js';
 import { coleccionesConEjerciciosPublicados } from '../services/ejercicios-alumno.service.js';
 import { coleccionesConDiagramasPublicados } from '../services/diagramas-alumno.service.js';
@@ -459,12 +460,6 @@ export async function getMyMenu(req: Request, res: Response): Promise<void> {
       coleccionesPorPermisoIndividual(user.id, 'ejercicios'),
       coleccionesPorPermisoIndividual(user.id, 'diagramas'),
     ]);
-    const modulos: Record<string, boolean> = Object.fromEntries(Object.entries(porModulo).map(([m, ids]) => [m, ids.length > 0]));
-    // Scrum y Happiness Door son herramientas del grupo, no de una materia.
-    modulos.scrum = herramientas.includes('scrum');
-    modulos.happiness = herramientas.includes('happiness');
-    // La calculadora solo sale si alguna materia del grupo tiene plan.
-    modulos.calculadora = conCalculadora;
     // Ejercicios y Diagramas se resuelven contra TODOS los grupos del alumno: el
     // menú de este grupo se queda con las colecciones que lo tienen encendido
     // AQUÍ. Sin el filtro, un alumno con otro grupo que sí los usa los veía
@@ -475,15 +470,6 @@ export async function getMyMenu(req: Request, res: Response): Promise<void> {
       lista.filter((c) => porModulo[modulo].includes(c.id) || propias.some((p) => p.id === c.id));
     const ejercicios = delGrupo(ejerciciosDelAlumno, 'ejercicios', ejerciciosPropios);
     const diagramas = delGrupo(diagramasDelAlumno, 'diagramas', diagramasPropios);
-    const competencias = modulos.competencias === true;
-    const actividades = modulos.actividades === true;
-    // El alumno no ve nada del módulo "Preguntas" salvo UNA cosa: la agenda,
-    // donde elige su hora. De ahí sale el orden de las entrevistas.
-    const preguntas = modulos.preguntas === true;
-    // Este SÍ le añade una pantalla al alumno: el tablero kanban de su equipo.
-    const scrum = modulos.scrum === true;
-    // Happiness Door: el alumno escribe y relee SUS entradas; el tablero, no.
-    const happiness = modulos.happiness === true;
     // Las wikis del grupo abierto, primero: el enlace directo del menú lleva a
     // la primera, y antes podía ser la de OTRO grupo del alumno.
     const colecciones = ordenarWikisPorGrupo(permitidas, wikisDelGrupo.map((c) => c.id!));
@@ -491,9 +477,7 @@ export async function getMyMenu(req: Request, res: Response): Promise<void> {
     res.json({
       status: 'ok',
       menu: {
-        // `malla` sale del mismo interruptor que las actividades: es de donde se
-        // estampa. Se nombra aparte para que el consumidor no tenga que saberlo.
-        modulos: { competencias, actividades, malla: actividades, preguntas, scrum, happiness },
+        modulos: modulosDelMenu(porModulo, herramientas, conCalculadora),
         perfilCompleto: link.getPerfilCompleto(),
         coleccionSlug: colecciones[0]?.slug ?? null,
         // Todas, para que con más de una el menú las ofrezca por separado.

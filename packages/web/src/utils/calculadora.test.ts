@@ -6,6 +6,7 @@ import {
   calcularPlan,
   aplicarEscenario,
   escenarioVacio,
+  pesoPendiente,
   type RubroResuelto,
 } from './calculadora';
 
@@ -105,5 +106,33 @@ describe('aplicarEscenario', () => {
     ] }];
     const esc = { ...escenarioVacio(), competencias: { c: 85 } };
     expect(calcularPlan(aplicarEscenario(conSancion, esc), {}).final).toBeCloseTo(85);
+  });
+});
+
+describe('escenario por rubro', () => {
+  const rubros: RubroResuelto[] = [
+    { id: 'r1', nombre: 'A', peso: 60, tipo: 'competencias', competencias: [{ id: 'k', puntos: 0, valor: 50, penalizacion: false }] },
+    { id: 'r2', nombre: 'B', peso: 40, tipo: 'adicional', escala: 10 },
+  ];
+  it('fija el score de un rubro sin mirar sus elementos', () => {
+    const r = calcularPlan(rubros, { r2: 5 }, { r1: 100 });
+    expect(r.rubros[0].score).toBe(100);
+    expect(r.final).toBe(80); // 60 + 40·50 %
+  });
+});
+
+describe('pesoPendiente', () => {
+  it('suma lo que aún no tiene calificación: competencias sin evaluar (por su parte) y adicionales sin capturar', () => {
+    const rubros: RubroResuelto[] = [
+      { id: 'r1', nombre: 'A', peso: 50, tipo: 'competencias', competencias: [
+        { id: 'k1', puntos: 30, valor: 85, penalizacion: false },
+        { id: 'k2', puntos: 10, valor: null, penalizacion: false },
+        { id: 'k3', puntos: 10, valor: null, penalizacion: true },
+      ] },
+      { id: 'r2', nombre: 'B', peso: 30, tipo: 'adicional' },
+      { id: 'r3', nombre: 'C', peso: 20, tipo: 'adicional' },
+    ];
+    // r1: 10 de 50 puntos sin evaluar (la sanción sí cuenta como evaluada) → 10 %; r3 sin capturar → 20
+    expect(pesoPendiente(rubros, { r2: 90 })).toBe(30);
   });
 });
