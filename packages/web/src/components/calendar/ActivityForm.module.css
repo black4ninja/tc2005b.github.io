@@ -409,6 +409,56 @@
   color: var(--text-primary);
 }
 
+/* Página del wiki: elegirla y ver cuál quedó. */
+.wikiBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wikiBtn:hover {
+  border-color: var(--dash-primary);
+}
+
+.wikiBtn:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}
+
+.wikiBtn :global(.material-icons) {
+  font-size: 18px;
+}
+
+.wikiElegida,
+.wikiAviso {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.wikiElegida {
+  color: var(--text-secondary);
+}
+
+.wikiAviso {
+  padding: 6px 10px;
+  border: 1px solid var(--estado-aviso-border);
+  border-radius: 6px;
+  background: var(--estado-aviso-bg);
+  color: var(--estado-aviso-color);
+}
+
 /* Celular: el modal ya trae su margen (sin doble relleno), el enlace ocupa su
    renglón y los selectores bajan debajo, con el tamaño de un dedo. */
 @media (max-width: 640px) {
@@ -429,6 +479,12 @@
   .pickerBtn {
     flex: 1;
     height: 44px;
+  }
+
+  .wikiBtn {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
   }
 
   .actions > * {

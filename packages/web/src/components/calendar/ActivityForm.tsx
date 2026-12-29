@@ -1,7 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useId, useRef } from 'react';
 import type { ActividadTipo, PersonaStaff } from '@/types/calendario';
 import type { PaginaResumen } from '@/types/pagina';
 import { TIPOS_FORMULARIO_CALENDARIO, formularioTipo } from '@/data/tiposActividad';
+import { partirEnlaceWiki, revisarEnlaceWiki, type Wiki } from '@/utils/wikiCalendario';
+import { useIndiceWiki } from '@/hooks/useIndiceWiki';
+import ContenidoPicker from '@/components/dashboard/organisms/ContenidoPicker/ContenidoPicker';
 import DashButton from '@/components/dashboard/atoms/DashButton/DashButton';
 import styles from './ActivityForm.module.css';
 
@@ -59,6 +62,8 @@ interface ActivityFormProps {
   archivoActual?: string;
   /** Staff del grupo, para elegir quién da la actividad. */
   staff?: PersonaStaff[];
+  /** Wikis que los alumnos del grupo pueden abrir. Sin ellas no se ofrece el selector. */
+  wikis?: Wiki[];
   /** Actividad previa a la sesión: no tiene hora ni responsables. */
   esPrevio?: boolean;
 }
@@ -93,7 +98,7 @@ function formatearBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export default function ActivityForm({ onSave, onCancel, loading, initialData, mode = 'create', grupoId, archivoActual, staff = [], esPrevio = false }: ActivityFormProps) {
+export default function ActivityForm({ onSave, onCancel, loading, initialData, mode = 'create', grupoId, archivoActual, staff = [], wikis, esPrevio = false }: ActivityFormProps) {
   const [tipo, setTipo] = useState<ActividadTipo>(initialData?.tipo ?? 'lab');
   const [titulo, setTitulo] = useState(initialData?.titulo ?? '');
   const [descripcion, setDescripcion] = useState(initialData?.descripcion ?? '');
@@ -154,6 +159,25 @@ export default function ActivityForm({ onSave, onCancel, loading, initialData, m
     }
     setArchivo(file);
     if (file) setArchivoQuitado(false);
+  }
+
+  // Página del wiki como enlace de la actividad
+  const enlaceId = useId();
+  const [eligiendoWiki, setEligiendoWiki] = useState(false);
+  const tituloSugerido = useRef('');
+  const slugWiki = partirEnlaceWiki(enlace)?.slug;
+  const indiceWiki = useIndiceWiki(wikis?.some((w) => w.slug === slugWiki) ? slugWiki! : '');
+  const revisionWiki = wikis ? revisarEnlaceWiki(enlace, wikis, indiceWiki.paginas) : null;
+
+  function elegirDelWiki(ruta: string, tituloPagina: string) {
+    setEnlace(ruta);
+    setExterno(false);
+    // El título es lo que el alumno pulsa: se propone el de la página, sin
+    // pisar nunca uno escrito a mano.
+    if (!titulo.trim() || titulo === tituloSugerido.current) {
+      setTitulo(tituloPagina);
+      tituloSugerido.current = tituloPagina;
+    }
   }
 
   // Page picker state
@@ -415,6 +439,7 @@ export default function ActivityForm({ onSave, onCancel, loading, initialData, m
   };
 
   return (
+    <>
     <form className={styles.form} onSubmit={handleSubmit}>
       <div className={styles.field}>
         <label>Tipo de actividad *</label>
@@ -505,10 +530,11 @@ export default function ActivityForm({ onSave, onCancel, loading, initialData, m
       )}
 
       <div className={styles.field} hidden={usaArchivo}>
-        <label>Enlace</label>
+        <label htmlFor={enlaceId}>Enlace</label>
         <div className={styles.enlaceWrapper} ref={pickerRef}>
           <div className={styles.enlaceInputRow}>
             <input
+              id={enlaceId}
               type="text"
               value={enlace}
               onChange={(e) => setEnlace(e.target.value)}
@@ -520,33 +546,47 @@ export default function ActivityForm({ onSave, onCancel, loading, initialData, m
               className={styles.pickerBtn}
               onClick={loadPaginas}
               title="Seleccionar página"
+              aria-label="Seleccionar página"
             >
-              <span className="material-icons">article</span>
+              <span className="material-icons" aria-hidden="true">article</span>
             </button>
             <button
               type="button"
               className={styles.pickerBtn}
               onClick={loadDocumentos}
               title="Seleccionar documento"
+              aria-label="Seleccionar documento"
             >
-              <span className="material-icons">description</span>
+              <span className="material-icons" aria-hidden="true">description</span>
             </button>
             <button
               type="button"
               className={styles.pickerBtn}
               onClick={loadLecturas}
               title="Seleccionar lectura"
+              aria-label="Seleccionar lectura"
             >
-              <span className="material-icons">menu_book</span>
+              <span className="material-icons" aria-hidden="true">menu_book</span>
             </button>
             <button
               type="button"
               className={styles.pickerBtn}
               onClick={loadEjercicios}
               title="Seleccionar ejercicio"
+              aria-label="Seleccionar ejercicio"
             >
-              <span className="material-icons">edit</span>
+              <span className="material-icons" aria-hidden="true">edit</span>
             </button>
+          </div>
+          {wikis && (
+            <button type="button" className={styles.wikiBtn} onClick={() => { closeAllPickers(); setEligiendoWiki(true); }}>
+              <span className="material-icons" aria-hidden="true">menu_book</span>
+              {slugWiki ? 'Cambiar página del wiki' : 'Elegir del wiki'}
+            </button>
+          )}
+          <div role="status">
+            {revisionWiki?.titulo && <p className={styles.wikiElegida}>{revisionWiki.titulo}</p>}
+            {revisionWiki?.aviso && <p className={styles.wikiAviso}>{revisionWiki.aviso}</p>}
           </div>
           {matchedPagina && (
             <span className={styles.paginaBadge}>
@@ -826,5 +866,14 @@ export default function ActivityForm({ onSave, onCancel, loading, initialData, m
         </DashButton>
       </div>
     </form>
+    {/* Fuera del <form>: Enter en su buscador no debe guardar la actividad. */}
+    <ContenidoPicker
+      isOpen={eligiendoWiki}
+      onClose={() => setEligiendoWiki(false)}
+      onSelect={elegirDelWiki}
+      wikis={wikis}
+      enlaceActual={enlace}
+    />
+    </>
   );
 }

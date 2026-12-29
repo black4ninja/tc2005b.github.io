@@ -212,6 +212,8 @@ export class Grupo extends BaseModel {
           nombre: c.get('nombre') ?? null,
           slug: c.get('slug') ?? null,
           clave: c.get('clave') ?? null,
+          // En borrador los alumnos no la ven: el calendario avisa al enlazarla.
+          publicada: c.get('publicada') === true,
         })),
       // Requiere query.include('admins'); los soft-deleted no se exponen.
       admins: this.getAdmins()
