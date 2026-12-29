@@ -8,6 +8,7 @@ import {
   useSensors,
   closestCenter,
 } from '@dnd-kit/core';
+import { wikisDelGrupo, type Wiki } from '@/utils/wikiCalendario';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { calendarioGrupo2 } from '@/data/calendario';
@@ -96,9 +97,11 @@ export default function CalendarContent({ grupoId, stickyTop = 'var(--navbar-hei
     return () => { cancelled = true; };
   }, [grupoKey, sessionToken]);
 
-  // Staff del grupo, para elegir quién da cada actividad en su formulario.
+  // Staff y wikis del grupo, para el formulario de actividad.
   // Solo hace falta al editar el calendario.
   const [staff, setStaff] = useState<PersonaStaff[]>([]);
+  // Wikis que sus alumnos pueden abrir; undefined hasta que llega el grupo.
+  const [wikis, setWikis] = useState<Wiki[]>();
   useEffect(() => {
     if (!editable || !apiCalendario?.grupoId || !sessionToken) return;
     let cancelado = false;
@@ -108,8 +111,9 @@ export default function CalendarContent({ grupoId, stickyTop = 'var(--navbar-hei
         if (cancelado || !data) return;
         const g = (data.grupos ?? []).find((x: { id: string }) => x.id === apiCalendario.grupoId);
         setStaff(((g?.admins ?? []) as { id: string; name: string | null }[]).map((a) => ({ id: a.id, name: a.name ?? '' })));
+        setWikis(wikisDelGrupo(g));
       })
-      .catch(() => { /* sin staff, el formulario no ofrece el selector */ });
+      .catch(() => { /* sin el grupo, el formulario no ofrece staff ni wiki */ });
     return () => { cancelado = true; };
   }, [editable, apiCalendario?.grupoId, sessionToken]);
 
@@ -832,6 +836,7 @@ export default function CalendarContent({ grupoId, stickyTop = 'var(--navbar-hei
             loading={isCreating || isSubiendoArchivo}
             grupoId={calendario?.grupoId}
             staff={staff}
+            wikis={wikis}
             esPrevio={addModalState.isPrevio}
           />
         </Modal>
@@ -848,6 +853,7 @@ export default function CalendarContent({ grupoId, stickyTop = 'var(--navbar-hei
             mode="edit"
             grupoId={calendario?.grupoId}
             staff={staff}
+            wikis={wikis}
             esPrevio={editModalState.esPrevio}
           />
         </Modal>

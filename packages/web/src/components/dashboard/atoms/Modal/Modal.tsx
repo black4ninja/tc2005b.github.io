@@ -15,6 +15,9 @@ const ENFOCABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), ' +
   'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Modales abiertos, el de encima al final: solo ese atiende el teclado. */
+const abiertos: object[] = [];
+
 /** ¿Hay un diálogo de SweetAlert encima? Entonces las teclas son suyas. */
 function hayAlertaEncima(): boolean {
   return !!document.querySelector('.swal2-container');
@@ -25,7 +28,9 @@ function hayAlertaEncima(): boolean {
  *  - se anuncia como diálogo con su título (`role="dialog"`, `aria-modal`);
  *  - el foco entra al abrir, no se escapa con Tab y vuelve a donde estaba al
  *    cerrar (2.4.3, 2.1.2);
- *  - Escape cierra, salvo que haya una confirmación encima: esa la cierra ella.
+ *  - Escape cierra, salvo que haya una confirmación encima: esa la cierra ella;
+ *  - con un modal sobre otro, las teclas son solo del de encima: Escape en un
+ *    selector no puede cerrar también el formulario que lo abrió.
  */
 export default function Modal({ isOpen, onClose, title, children, wide, extraWide }: ModalProps) {
   const tituloId = useId();
@@ -37,9 +42,11 @@ export default function Modal({ isOpen, onClose, title, children, wide, extraWid
     if (!isOpen) return;
     const previo = document.activeElement as HTMLElement | null;
     tarjeta.current?.focus();
+    const yo = {};
+    abiertos.push(yo);
 
     function handleKey(e: KeyboardEvent) {
-      if (hayAlertaEncima()) return;
+      if (hayAlertaEncima() || abiertos[abiertos.length - 1] !== yo) return;
       if (e.key === 'Escape') {
         cerrar.current();
         return;
@@ -62,6 +69,7 @@ export default function Modal({ isOpen, onClose, title, children, wide, extraWid
     document.addEventListener('keydown', handleKey);
     return () => {
       document.removeEventListener('keydown', handleKey);
+      abiertos.splice(abiertos.indexOf(yo), 1);
       previo?.focus?.();
     };
   }, [isOpen]);
